@@ -35,7 +35,7 @@ export function ExamSubmission() {
          <motion.button 
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            onClick={() => navigate("/exam/results/1")}
+            onClick={() => navigate("/dashboard")}
             className="bg-[#094f54] text-white font-bold py-3 px-12 text-sm uppercase tracking-wider hover:bg-[#0e6b72] transition-colors"
          >
             next

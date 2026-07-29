@@ -31,16 +31,21 @@ const PracticeDashboard = lazy(() => import("@/pages/practice/PracticeDashboard.
 const AdaptivePractice = lazy(() => import("@/pages/practice/AdaptivePractice.jsx").then(m => ({ default: m.AdaptivePractice })));
 const PracticeResults = lazy(() => import("@/pages/practice/PracticeResults.jsx").then(m => ({ default: m.PracticeResults })));
 const QuestionBank = lazy(() => import("@/pages/practice/QuestionBank.jsx").then(m => ({ default: m.QuestionBank })));
+const FrqPractice = lazy(() => import("@/pages/practice/FrqPractice.jsx").then(m => ({ default: m.FrqPractice })));
+const McqPractice = lazy(() => import("@/pages/practice/McqPractice.jsx").then(m => ({ default: m.McqPractice })));
 
 const ExamDashboard = lazy(() => import("@/pages/exam/ExamDashboard.jsx").then(m => ({ default: m.ExamDashboard })));
 const ExamInstructions = lazy(() => import("@/pages/exam/ExamInstructions.jsx").then(m => ({ default: m.ExamInstructions })));
 const ExamEngine = lazy(() => import("@/pages/exam/ExamEngine.jsx").then(m => ({ default: m.ExamEngine })));
+const SATExamOrchestrator = lazy(() => import("@/pages/exam/SATExamOrchestrator.jsx").then(m => ({ default: m.SATExamOrchestrator })));
+const ExamMathEngine = lazy(() => import("@/pages/exam/ExamMathEngine.jsx").then(m => ({ default: m.ExamMathEngine })));
 const ExamModuleProgress = lazy(() => import("@/pages/exam/ExamModuleProgress.jsx").then(m => ({ default: m.ExamModuleProgress })));
 const ExamBreak = lazy(() => import("@/pages/exam/ExamBreak.jsx").then(m => ({ default: m.ExamBreak })));
 const ExamSubmission = lazy(() => import("@/pages/exam/ExamSubmission.jsx").then(m => ({ default: m.ExamSubmission })));
 const ExamResults = lazy(() => import("@/pages/exam/ExamResults.jsx").then(m => ({ default: m.ExamResults })));
 const ExamMCQ = lazy(() => import("@/pages/exam/ExamMCQ.jsx").then(m => ({ default: m.ExamMCQ })));
 const ExamFRQ = lazy(() => import("@/pages/exam/ExamFRQ.jsx").then(m => ({ default: m.ExamFRQ })));
+const ReviewMistakesPage = lazy(() => import("@/pages/analytics/ReviewMistakesPage.jsx").then(m => ({ default: m.ReviewMistakesPage })));
 
 
 // Wrap standard routes in page transitions seamlessly
@@ -70,13 +75,16 @@ function AnimatedRoutes() {
 
           <Route element={<DashboardLayout />}>
               <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/analytics" element={<AnalyticsPage />} />
               <Route path="/study-plan" element={<StudyPlanPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/courses" element={<CoursesPage />} />
               
-              <Route path="/practice/dashboard" element={<PracticeDashboard />} />
-              <Route path="/practice/bank" element={<QuestionBank />} />
+              <Route path="/practice/questions" element={<QuestionBank />} />
+              <Route path="/practice/frq" element={<FrqPractice />} />
+              <Route path="/practice/mcq" element={<McqPractice />} />
+              
+              <Route path="/analytics/performance" element={<AnalyticsPage />} />
+              <Route path="/analytics/mistakes" element={<ReviewMistakesPage />} />
               
               <Route path="/exam/dashboard" element={<ExamDashboard />} />
               <Route path="/exams/:subject" element={<ExamDashboard />} />
@@ -84,12 +92,14 @@ function AnimatedRoutes() {
           </Route>
 
           <Route element={<PracticeLayout />}>
+
               <Route path="/practice/adaptive" element={<AdaptivePractice />} />
               <Route path="/practice/results" element={<PracticeResults />} />
           </Route>
 
           <Route element={<ExamLayout />}>
-              <Route path="/exam/engine/:id" element={<ExamEngine />} />
+              <Route path="/exam/engine/:id" element={<SATExamOrchestrator />} />
+              <Route path="/exam/math/:id" element={<ExamMathEngine />} />
               <Route path="/exam/review/:id" element={<ExamModuleProgress />} />
               <Route path="/exam/mcq/:id" element={<ExamMCQ />} />
               <Route path="/exam/frq/:id" element={<ExamFRQ />} />

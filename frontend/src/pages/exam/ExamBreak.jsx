@@ -3,17 +3,23 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Coffee, ShieldCheck } from "lucide-react";
 import { motion } from "framer-motion";
 
-export function ExamBreak() {
+export function ExamBreak({ onFinishBreak }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const [timeLeft, setTimeLeft] = useState(600); // 10 minutes
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft(prev => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
+    let timer;
+    if (timeLeft > 0) {
+       timer = setInterval(() => {
+         setTimeLeft(prev => prev - 1);
+       }, 1000);
+    } else {
+       if (onFinishBreak) onFinishBreak();
+       else navigate("/exam/submit");
+    }
     return () => clearInterval(timer);
-  }, []);
+  }, [timeLeft, navigate, onFinishBreak]);
 
   const formatTime = (seconds) => {
     const m = Math.floor(seconds / 60);
@@ -22,7 +28,8 @@ export function ExamBreak() {
   };
 
   const handleContinue = () => {
-    navigate("/exam/submit");
+    if (onFinishBreak) onFinishBreak();
+    else navigate("/exam/submit");
   };
 
   return (
