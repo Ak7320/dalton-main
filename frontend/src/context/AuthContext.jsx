@@ -9,18 +9,16 @@ export function AuthProvider({ children }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
+    useEffect(() => {
     const initAuth = async () => {
       try {
-        const token = localStorage.getItem("dalton_token");
-        if (token) {
-          const profile = await authService.getProfile();
+        const profile = await authService.getProfile();
+        if (profile) {
           setUser(profile);
           setIsAuthenticated(true);
         }
       } catch (error) {
-        console.error("Auth init parsing failed:", error);
-        localStorage.removeItem("dalton_token");
+        console.log("Not logged in"); 
       } finally {
         setIsLoading(false);
       }
@@ -28,15 +26,13 @@ export function AuthProvider({ children }) {
     initAuth();
   }, []);
 
-  const login = (userData, token) => {
-    localStorage.setItem("dalton_token", token);
+  const login = (userData) => {
     setUser(userData);
     setIsAuthenticated(true);
   };
 
   const logout = async () => {
     await authService.logout();
-    localStorage.removeItem("dalton_token");
     setUser(null);
     setIsAuthenticated(false);
   };

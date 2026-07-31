@@ -58,11 +58,12 @@ export const scoreTrend = async (userId) => {
     userId,
     status: "completed",
   })
-    .populate("examId", "title")
+    .populate("examId", "title category")
     .sort({ createdAt: 1 });
 
   return attempts.map((attempt, index) => ({
     exam: attempt.examId?.title || `Mock ${index + 1}`,
+    category: attempt.examId?.category || "Unknown",
     score: attempt.score,
     percentage: attempt.percentage,
     date: attempt.createdAt,

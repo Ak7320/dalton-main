@@ -6,10 +6,13 @@ import { Input } from "@/ui/Input.jsx";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Sparkles, ArrowRight, Sun, Moon } from "lucide-react";
+import { authService } from "@/services/auth.service.js";
+import { useAuth } from "@/context/AuthContext.jsx";
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
+  const { login } = useAuth();
+  const { register, handleSubmit, formState: { errors, isSubmitting }, setError } = useForm({
     resolver: zodResolver(loginSchema),
   });
 
@@ -29,8 +32,14 @@ export function LoginPage() {
   }, [isDarkMode]);
 
   const onSubmit = async (data) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    navigate("/dashboard");
+    try {
+      const user = await authService.login(data);
+      login(user);
+      navigate("/dashboard");
+    } catch (error) {
+      setError("email", { message: error.message });
+      setError("password", { message: error.message });
+    }
   };
 
   return (

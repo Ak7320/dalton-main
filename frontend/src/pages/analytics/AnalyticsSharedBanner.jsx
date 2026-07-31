@@ -1,8 +1,33 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Target, TrendingUp, CheckCircle, Flame } from "lucide-react";
+import { analyticsService } from "../../services/analytics.service.js";
+import { reviewService } from "../../services/review.service.js";
 
 export function AnalyticsSharedBanner({ activeTab }) {
+  const [dashboard, setDashboard] = useState(null);
+  const [mistakes, setMistakes] = useState([]);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [dashRes, revRes] = await Promise.all([
+          analyticsService.getDashboardAnalytics(),
+          reviewService.getReviewMistakes()
+        ]);
+        if (dashRes.success) setDashboard(dashRes.dashboard);
+        if (revRes.success) setMistakes(revRes.mistakes);
+      } catch (error) {
+        console.error("Banner error:", error);
+      }
+    };
+    fetchData();
+  }, [activeTab]);
+
+  // Calculate unique topics to improve
+  const uniqueTopics = new Set(mistakes.map(m => m.topic).filter(Boolean));
+  const topicsToImprove = uniqueTopics.size;
+
   return (
     <>
       <div className="w-full bg-[#D8B4FE] dark:bg-[#9333EA] rounded-3xl p-8 relative overflow-hidden flex flex-col justify-center min-h-[200px] shadow-sm mb-6 transition-colors">
@@ -37,15 +62,15 @@ export function AnalyticsSharedBanner({ activeTab }) {
             {activeTab === 'performance' ? (
                <div className="flex bg-white/20 dark:bg-black/20 rounded-2xl w-fit divide-x divide-white/20 backdrop-blur-sm">
                   <div className="px-6 py-3">
-                     <p className="font-extrabold text-xl">1,248</p>
+                     <p className="font-extrabold text-xl">{dashboard?.questionsSolved || 0}</p>
                      <p className="text-[10px] font-bold uppercase tracking-wider opacity-80">Questions Solved</p>
                   </div>
                   <div className="px-6 py-3">
-                     <p className="font-extrabold text-xl">78%</p>
+                     <p className="font-extrabold text-xl">{dashboard?.accuracy || 0}%</p>
                      <p className="text-[10px] font-bold uppercase tracking-wider opacity-80">Average Accuracy</p>
                   </div>
                   <div className="px-6 py-3">
-                     <p className="font-extrabold text-xl">18</p>
+                     <p className="font-extrabold text-xl">{dashboard?.testsTaken || 0}</p>
                      <p className="text-[10px] font-bold uppercase tracking-wider opacity-80">Tests Taken</p>
                   </div>
                   <div className="px-6 py-3 bg-purple-500/20 rounded-r-2xl">
@@ -56,7 +81,7 @@ export function AnalyticsSharedBanner({ activeTab }) {
             ) : (
                <div className="flex bg-white/20 dark:bg-black/20 rounded-2xl w-fit divide-x divide-white/20 backdrop-blur-sm">
                   <div className="px-6 py-3">
-                     <p className="font-extrabold text-xl">248</p>
+                     <p className="font-extrabold text-xl">{mistakes.length}</p>
                      <p className="text-[10px] font-bold uppercase tracking-wider opacity-80">Total Mistakes</p>
                   </div>
                   <div className="px-6 py-3">
@@ -64,11 +89,11 @@ export function AnalyticsSharedBanner({ activeTab }) {
                      <p className="text-[10px] font-bold uppercase tracking-wider opacity-80">Accuracy After Review</p>
                   </div>
                   <div className="px-6 py-3">
-                     <p className="font-extrabold text-xl text-red-700 dark:text-red-300">22</p>
+                     <p className="font-extrabold text-xl text-red-700 dark:text-red-300">{mistakes.length}</p>
                      <p className="text-[10px] font-bold uppercase tracking-wider opacity-80 text-red-900 dark:text-red-200">Mistakes this Week</p>
                   </div>
                   <div className="px-6 py-3 bg-red-500/20 rounded-r-2xl">
-                     <p className="font-extrabold text-xl text-red-700 dark:text-red-300">5</p>
+                     <p className="font-extrabold text-xl text-red-700 dark:text-red-300">{topicsToImprove}</p>
                      <p className="text-[10px] font-bold uppercase tracking-wider opacity-80 text-red-900 dark:text-red-200">Topics to Improve</p>
                   </div>
                </div>

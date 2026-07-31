@@ -2,10 +2,13 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bookmark, Calculator, HelpCircle, Edit3, MoreVertical, ChevronDown, Clock, ChevronRight, ChevronLeft, X, MinusCircle, User, Zap, LogOut, MapPin } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { useQuery } from "@tanstack/react-query";
+import { questionService } from "../../services/question.service.js";
+import { attemptService } from "../../services/attempt.service.js";
 
-export function ExamEngine({ moduleConfig, onFinishModule }) {
+export function ExamEngine({ moduleConfig, onFinishModule, attemptId, examId, sectionId }) {
   const { user } = useAuth();
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(2); 
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0); 
   const [answers, setAnswers] = useState({});
   const [reviewMarks, setReviewMarks] = useState({});
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -44,25 +47,49 @@ export function ExamEngine({ moduleConfig, onFinishModule }) {
      else navigate("/dashboard"); 
   };
 
-  // Generate 27 mock questions
-  const totalQuestions = moduleConfig ? moduleConfig.questions : 27;
-  const questions = Array.from({ length: totalQuestions }).map((_, idx) => ({
+  
+  // Real API Fetch with React Query
+  const { data: realQuestionsArray, isLoading: isFetchingQuestions } = useQuery({
+     queryKey: ["questions", examId, sectionId],
+     queryFn: () => questionService.getQuestionsBySection(examId, sectionId),
+     enabled: !!examId && !!sectionId
+  });
+  
+  // Mix real questions with fallback mock ones
+  const mappedApiQuestions = realQuestionsArray?.questions?.map((q, idx) => ({
+     _id: q._id,
+     id: idx + 1,
+     text: q.text,
+     passage: q.passage || "",
+     options: q.options
+  })) || [];
+
+  const useMock = mappedApiQuestions.length === 0;
+  
+  const mockLength = moduleConfig ? moduleConfig.questions : 27;
+  const questions = useMock ? Array.from({ length: mockLength }).map((_, idx) => ({
+     _id: `mock-${idx}`,
      id: idx + 1,
      text: "Which of the following contrasts is most developed in the first stanza (lines 1-6)?",
+     passage: "James Monroe Whitfield’s poem “The North Star” was published in 1853. It was written for The North Star, a nineteenth-century antislavery newspaper. The North Star was founded and edited by African American abolitionist Frederick Douglass, who had escaped enslavement in Maryland by fleeing to the North.\n\nThe fugitive lifts up his eye\nTo where thy rays illume the sky.\nThat steady, calm, unchanging light,\nThrough dreary wilds and trackless dells,\nDirects his weary steps aright\nTo the bright land where freedom dwells;\nAnd spreads, with sympathizing breast,\nHer aegis over the oppressed;",
      options: [
         "Solitude and society", 
         "Sanctity and irreverence", 
         "Freedom and conformity", 
         "Dark and light"
      ],
-  }));
+  })) : mappedApiQuestions;
 
-  const currentQ = questions[currentQuestionIndex];
-  const isMarked = reviewMarks[currentQ.id] || false;
-  const currentAnswer = answers[currentQ.id];
+  const currentQ = questions[currentQuestionIndex] || questions[0];
+  const isMarked = reviewMarks[currentQ?.id] || false;
+  const currentAnswer = answers[currentQ?.id];
+
+  if (isFetchingQuestions) {
+     return <div className="h-screen w-full flex items-center justify-center bg-white"><div className="w-8 h-8 rounded-full border-4 border-gray-300 border-t-[#3155C6] animate-spin"></div></div>;
+  }
 
   const handleNext = () => {
-     if (currentQuestionIndex < totalQuestions - 1) {
+     if (currentQuestionIndex < questions.length - 1) {
         setCurrentQuestionIndex(currentQuestionIndex + 1);
         setIsModalOpen(false);
      }
@@ -75,18 +102,45 @@ export function ExamEngine({ moduleConfig, onFinishModule }) {
      }
   };
 
-  const toggleReview = () => {
+  const toggleReview = async () => {
+     const newMarkedState = !isMarked;
      setReviewMarks({
         ...reviewMarks,
-        [currentQ.id]: !isMarked
+        [currentQ.id]: newMarkedState
      });
+
+     if (!useMock && currentQ._id && attemptId) {
+        try {
+           const optionIndex = currentQ.options.findIndex(opt => opt === answers[currentQ.id]) || 0;
+           await attemptService.saveAnswer(attemptId, {
+              questionId: currentQ._id,
+              selectedAnswer: optionIndex >= 0 ? optionIndex : 0,
+              markedForReview: newMarkedState
+           });
+        } catch (error) {
+           console.error("Failed to update review mark", error);
+        }
+     }
   };
 
-  const selectOption = (optStr) => {
+  const selectOption = async (optStr) => {
      setAnswers({
         ...answers,
         [currentQ.id]: optStr
      });
+
+     if (!useMock && currentQ._id && attemptId) {
+        try {
+           const optionIndex = currentQ.options.findIndex(opt => opt === optStr);
+           await attemptService.saveAnswer(attemptId, {
+              questionId: currentQ._id,
+              selectedAnswer: optionIndex >= 0 ? optionIndex : ["A", "B", "C", "D"].indexOf(optStr),
+              markedForReview: !!reviewMarks[currentQ.id]
+           });
+        } catch (error) {
+           console.error("Failed to auto-save answer", error);
+        }
+     }
   };
 
   const toggleStrike = (e, optStr) => {
@@ -197,45 +251,9 @@ export function ExamEngine({ moduleConfig, onFinishModule }) {
           
           {/* Passage Side */}
           <div className="w-1/2 border-r-2 border-gray-300 relative flex flex-col pt-12 pb-4 bg-white shadow-[inset_-4px_0_12px_rgba(0,0,0,0.02)]">
-             <div className="px-16 overflow-y-auto flex-1 scroll-smooth" style={{ scrollbarWidth: 'thin' }}>
-                 <div className="text-gray-900 text-[19px] leading-[2.5] font-serif pr-4 relative ml-8 max-w-[95%]">
-                     
-                     <div className="mb-10 text-gray-800">
-                        <p className="font-bold text-[19px] mb-6 leading-relaxed">
-                           Questions 1 through 5. Read the following poem carefully before you choose your answers.
-                        </p>
-                        <p className="text-[18px] italic leading-[1.6]">
-                           James Monroe Whitfield’s poem “The North Star” was published in 1853. It was written for <span className="font-normal font-sans">The North Star</span>, a nineteenth-century antislavery newspaper. The North Star was founded and edited by African American abolitionist Frederick Douglass, who had escaped enslavement in Maryland by fleeing to the North.
-                        </p>
-                     </div>
-
-                     <h4 className="font-bold text-center text-xl mb-6">The North Star</h4>
-
-                     <span className="absolute -left-14 text-gray-400 text-[12px] mt-2 italic font-sans font-medium">Line 5</span>
-                     <p className="mb-6">
-                        <span className="border-b-[3px] border-blue-200 pb-[2px]">The fugitive lifts up his eye</span><br/>
-                        <span className="border-b-[3px] border-blue-200 pb-[2px]">To where thy rays illume the sky.</span>
-                     </p>
-                     
-                     <p className="mb-6">
-                        <span className="bg-[#FEF08A] rounded-[2px] leading-[2.6]">That steady, calm, unchanging light,</span><br/>
-                        <span className="bg-[#FEF08A] rounded-[2px] leading-[2.6]">Through dreary wilds and trackless dells,</span><br/>
-                        <span className="bg-[#FEF08A] rounded-[2px] leading-[2.6]">Directs his weary steps aright</span>
-                     </p>
-
-                     <span className="absolute -left-14 text-gray-400 text-[12px] mt-2 italic font-sans font-medium">10</span>
-                     <p className="mb-6">
-                        To the bright land where freedom dwells;<br/>
-                        And spreads, with sympathizing breast,<br/>
-                        Her aegis over the oppressed;
-                     </p>
-
-                     <span className="absolute -left-14 text-gray-400 text-[12px] mt-2 italic font-sans font-medium">15</span>
-                     <p className="mb-6">
-                        Though other stars may round thee burn,<br/>
-                        With larger disk and brighter ray,<br/>
-                        And fiery comets round thee turn
-                     </p>
+             <div className="px-12 overflow-y-auto flex-1 scroll-smooth" style={{ scrollbarWidth: 'thin' }}>
+                 <div className="text-gray-900 text-[17px] leading-relaxed font-sans pr-4 pb-8 whitespace-pre-wrap">
+                     {currentQ.passage || "No reading passage provided for this question."}
                  </div>
              </div>
              
@@ -362,7 +380,7 @@ export function ExamEngine({ moduleConfig, onFinishModule }) {
                 onClick={() => setIsModalOpen(!isModalOpen)}
                 className="flex items-center justify-between gap-3 text-white font-bold bg-[#1C1C1E] rounded-md h-10 px-4 hover:bg-black transition-colors"
              >
-                Question {currentQ.id} of {totalQuestions} <ChevronDown className="w-5 h-5 text-gray-400" />
+                Question {currentQ.id} of {questions.length} <ChevronDown className="w-5 h-5 text-gray-400" />
              </button>
 
              {isModalOpen && (
@@ -435,7 +453,7 @@ export function ExamEngine({ moduleConfig, onFinishModule }) {
           <div className="w-1/3 flex justify-end gap-3">
               <button 
                  onClick={() => {
-                     if (currentQuestionIndex === totalQuestions - 1) {
+                     if (currentQuestionIndex === questions.length - 1) {
                          if (onFinishModule) onFinishModule();
                      } else {
                          handleNext();
@@ -443,7 +461,7 @@ export function ExamEngine({ moduleConfig, onFinishModule }) {
                  }}
                  className="font-bold rounded-full px-8 h-10 shadow transition-colors flex items-center justify-center gap-2 bg-[#3155C6] text-white hover:bg-[#254CCA]"
               >
-                 {currentQuestionIndex === totalQuestions - 1 ? "Finish Module" : "Next"}
+                 {currentQuestionIndex === questions.length - 1 ? "Finish Module" : "Next"}
               </button>
           </div>
        </footer>

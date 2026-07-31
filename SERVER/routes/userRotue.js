@@ -17,5 +17,8 @@ router.post("/auth/google", googleLogin);
 router.post("/signup", signupUser);
 router.post("/login", loginUser);
 router.post("/logout", islogin, logoutUser);
+router.get("/me", islogin, (req, res) => {
+  res.json({ user: req.user });
+});
 
 export default router;

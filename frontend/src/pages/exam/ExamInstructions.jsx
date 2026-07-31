@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ShieldAlert, Clock, BookOpen, AlertCircle } from "lucide-react";
 import { motion } from "framer-motion";
+import { attemptService } from "../../services/attempt.service.js";
 
 export function ExamInstructions() {
   const { id } = useParams();
@@ -9,11 +10,35 @@ export function ExamInstructions() {
   const [searchParams] = useSearchParams();
   const examType = searchParams.get("type") || "sat";
 
-  const handleStart = () => {
-    if (examType.toLowerCase() === "ap") {
-       navigate(`/exam/mcq/${id || "1"}`);
-    } else {
-       navigate(`/exam/engine/${id || "1"}`);
+  const handleStart = async () => {
+    try {
+      // Dynamically determine Browser
+      let browserInfo = "Unknown";
+      if (navigator.userAgent.indexOf("Chrome") !== -1) browserInfo = "Chrome";
+      else if (navigator.userAgent.indexOf("Safari") !== -1) browserInfo = "Safari";
+      else if (navigator.userAgent.indexOf("Firefox") !== -1) browserInfo = "Firefox";
+      else if (navigator.userAgent.indexOf("Edge") !== -1) browserInfo = "Edge";
+      
+      // Dynamically determine Device
+      const deviceInfo = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop';
+
+      const { attempt } = await attemptService.startExam({ 
+          examId: id, 
+          browser: browserInfo, 
+          device: deviceInfo, 
+          connectionStatus: navigator.onLine ? "Online" : "Offline" 
+      });
+      
+      const attemptId = attempt._id;
+      
+      if (examType.toLowerCase() === "ap") {
+         navigate(`/exam/mcq/${id}`);
+      } else {
+         navigate(`/exam/engine/${attemptId}`);
+      }
+    } catch (error) {
+      console.error("Failed to start exam:", error);
+      alert("Error starting exam. Please try again.");
     }
   };
 

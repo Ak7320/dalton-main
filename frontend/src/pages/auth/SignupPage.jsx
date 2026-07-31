@@ -6,10 +6,14 @@ import { Input } from "@/ui/Input.jsx";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Sparkles, ArrowRight, Sun, Moon } from "lucide-react";
+import { authService } from "@/services/auth.service.js";
+import { useAuth } from "@/context/AuthContext.jsx";
 
 export function SignupPage() {
   const navigate = useNavigate();
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
+  const { login } = useAuth();
+  const [successMsg, setSuccessMsg] = useState("");
+  const { register, handleSubmit, formState: { errors, isSubmitting }, setError } = useForm({
     resolver: zodResolver(signupSchema),
   });
 
@@ -29,8 +33,14 @@ export function SignupPage() {
   }, [isDarkMode]);
 
   const onSubmit = async (data) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    navigate("/verify-email");
+    try {
+      const payload = { ...data, role: "student", name: data.fullName };
+      await authService.register(payload);
+      setSuccessMsg("Account Created Successfully! Redirecting to login...");
+      setTimeout(() => navigate("/login"), 2000);
+    } catch (error) {
+      setError("email", { message: error.message });
+    }
   };
 
   return (
@@ -63,6 +73,12 @@ export function SignupPage() {
                <h1 className="text-3xl font-extrabold text-[#1E1E1E] dark:text-white mb-2 tracking-tight">Create Profile</h1>
                <p className="text-[#222222] dark:text-gray-400 text-[16px] font-medium">Initialize your predictive analytics dashboard.</p>
             </div>
+
+            {successMsg && (
+              <div className="mb-6 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 p-4 rounded-xl font-bold border border-emerald-100 dark:border-emerald-800/50 text-center text-sm shadow-sm transition-all animate-in fade-in slide-in-from-top-2">
+                 {successMsg}
+              </div>
+            )}
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                <div>

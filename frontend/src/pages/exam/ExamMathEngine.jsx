@@ -2,10 +2,13 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bookmark, Calculator, HelpCircle, Edit3, MoreVertical, ChevronDown, Clock, ChevronRight, ChevronLeft, X, MinusCircle, User, Zap, LogOut, MapPin, BookText, Percent } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { useQuery } from "@tanstack/react-query";
+import { questionService } from "../../services/question.service.js";
+import { attemptService } from "../../services/attempt.service.js";
 
-export function ExamMathEngine({ moduleConfig, onFinishModule, onToggleCalculator }) {
+export function ExamMathEngine({ moduleConfig, onFinishModule, onToggleCalculator, attemptId, examId, sectionId }) {
   const { user } = useAuth();
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(7); // Question 8 (0-indexed 7)
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0); 
   const [answers, setAnswers] = useState({});
   const [reviewMarks, setReviewMarks] = useState({});
   const [isTimerHidden, setIsTimerHidden] = useState(false);
@@ -33,7 +36,27 @@ export function ExamMathEngine({ moduleConfig, onFinishModule, onToggleCalculato
   const navigate = useNavigate();
 
   const totalQuestions = moduleConfig ? moduleConfig.questions : 22;
-  const questions = Array.from({ length: totalQuestions }).map((_, idx) => ({
+  
+  // Real API Fetch with React Query
+  const { data: realQuestionsArray, isLoading: isFetchingQuestions } = useQuery({
+     queryKey: ["questions", examId, sectionId],
+     queryFn: () => questionService.getQuestionsBySection(examId, sectionId),
+     enabled: !!examId && !!sectionId
+  });
+  
+  // Mix real questions with fallback mock ones
+  const mappedApiQuestions = realQuestionsArray?.questions?.map((q, idx) => ({
+     _id: q._id,
+     id: idx + 1,
+     text: q.text,
+     options: q.options
+  })) || [];
+
+  const useMock = mappedApiQuestions.length === 0;
+
+  const mockLength = moduleConfig ? moduleConfig.questions : 22;
+  const questions = useMock ? Array.from({ length: mockLength }).map((_, idx) => ({
+     _id: `mock-math-${idx}`,
      id: idx + 1,
      text: "In the xy-plane, a line with equation 2y = 4.5 passes through the point (b, 2b - 6). What is the value of b?",
      options: [
@@ -42,14 +65,18 @@ export function ExamMathEngine({ moduleConfig, onFinishModule, onToggleCalculato
         "33/8", 
         "11/4"
      ],
-  }));
+  })) : mappedApiQuestions;
 
-  const currentQ = questions[currentQuestionIndex];
-  const isMarked = reviewMarks[currentQ.id] || false;
-  const currentAnswer = answers[currentQ.id];
+  const currentQ = questions[currentQuestionIndex] || questions[0];
+  const isMarked = reviewMarks[currentQ?.id] || false;
+  const currentAnswer = answers[currentQ?.id];
+
+  if (isFetchingQuestions) {
+     return <div className="h-screen w-full flex items-center justify-center bg-white"><div className="w-8 h-8 rounded-full border-4 border-gray-300 border-t-[#3155C6] animate-spin"></div></div>;
+  }
 
   const handleNext = () => {
-     if (currentQuestionIndex < totalQuestions - 1) {
+     if (currentQuestionIndex < questions.length - 1) {
         setCurrentQuestionIndex(currentQuestionIndex + 1);
      }
   };
@@ -60,12 +87,39 @@ export function ExamMathEngine({ moduleConfig, onFinishModule, onToggleCalculato
      }
   };
 
-  const toggleReview = () => {
-     setReviewMarks({ ...reviewMarks, [currentQ.id]: !isMarked });
+  const toggleReview = async () => {
+     const newMarkedState = !isMarked;
+     setReviewMarks({ ...reviewMarks, [currentQ.id]: newMarkedState });
+
+     if (!useMock && currentQ._id && attemptId) {
+        try {
+           const optionIndex = currentQ.options.findIndex(opt => opt === answers[currentQ.id]) || 0;
+           await attemptService.saveAnswer(attemptId, {
+              questionId: currentQ._id,
+              selectedAnswer: optionIndex >= 0 ? optionIndex : 0,
+              markedForReview: newMarkedState
+           });
+        } catch (error) {
+           console.error("Failed to update review mark", error);
+        }
+     }
   };
 
-  const selectOption = (optStr) => {
+  const selectOption = async (optStr) => {
      setAnswers({ ...answers, [currentQ.id]: optStr });
+
+     if (!useMock && currentQ._id && attemptId) {
+        try {
+           const optionIndex = currentQ.options.findIndex(opt => opt === optStr);
+           await attemptService.saveAnswer(attemptId, {
+              questionId: currentQ._id,
+              selectedAnswer: optionIndex >= 0 ? optionIndex : ["A", "B", "C", "D"].indexOf(optStr),
+              markedForReview: !!reviewMarks[currentQ.id]
+           });
+        } catch (error) {
+           console.error("Failed to auto-save answer", error);
+        }
+     }
   };
 
   const handleExitSubmit = () => {
@@ -139,12 +193,12 @@ export function ExamMathEngine({ moduleConfig, onFinishModule, onToggleCalculato
                   <ChevronLeft className="w-5 h-5" /> Prev
               </button>
               <div className="font-extrabold text-[#93C5FD] tracking-wide text-[15px]">
-                  Question {currentQ.id} of {totalQuestions}
+                  Question {currentQ.id} of {questions.length}
               </div>
               <button 
                  onClick={handleNext} 
-                 disabled={currentQuestionIndex === totalQuestions - 1} 
-                 className={`flex items-center gap-2 font-bold transition-colors ${currentQuestionIndex === totalQuestions - 1 ? "text-slate-400 cursor-not-allowed" : "text-white hover:text-blue-200"}`}
+                 disabled={currentQuestionIndex === questions.length - 1} 
+                 className={`flex items-center gap-2 font-bold transition-colors ${currentQuestionIndex === questions.length - 1 ? "text-slate-400 cursor-not-allowed" : "text-white hover:text-blue-200"}`}
               >
                   Next <ChevronRight className="w-5 h-5" />
               </button>
@@ -252,8 +306,18 @@ export function ExamMathEngine({ moduleConfig, onFinishModule, onToggleCalculato
              })}
           </div>
           
-          <button onClick={() => onFinishModule ? onFinishModule() : navigate("/dashboard")} className="bg-[#1C1C1E] hover:bg-black text-white font-bold px-8 py-3 rounded-full shrink-0 shadow-md transition-colors">
-             Review & Submit
+          <button 
+            onClick={() => {
+                if (currentQuestionIndex === questions.length - 1) {
+                    if (onFinishModule) onFinishModule();
+                    else navigate("/dashboard");
+                } else {
+                    handleNext();
+                }
+            }} 
+            className="font-bold rounded-full px-12 h-10 shadow transition-colors flex items-center justify-center gap-2 bg-[#3155C6] text-white hover:bg-[#254CCA] shrink-0 text-[15px]"
+          >
+             {currentQuestionIndex === questions.length - 1 ? "Finish Module" : "Next"}
           </button>
        </footer>
 

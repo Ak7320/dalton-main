@@ -1,10 +1,33 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, Book, CheckSquare, Search, Bell, ChevronDown, Calendar as CalendarIcon, Settings, LifeBuoy, FileText, BarChart2, AlertCircle, PlayCircle, Sun, Moon } from "lucide-react";
+import { LayoutDashboard, Book, CheckSquare, Search, Bell, ChevronDown, Calendar as CalendarIcon, Settings, LifeBuoy, FileText, BarChart2, AlertCircle, PlayCircle, Sun, Moon, LogOut } from "lucide-react";
+import { useAuth } from "@/context/AuthContext.jsx";
+import { useNavigate } from "react-router-dom";
 
 export function DashboardLayout() {
   const location = useLocation();
   const path = location.pathname;
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const [showDropdown, setShowDropdown] = useState(false);
+  const userName = user?.name || "Student";
+
+  const getNavLinkClass = (targetPath) => {
+    const isActive = targetPath === "/dashboard" 
+       ? path === "/dashboard" || path === "/" 
+       : path.startsWith(targetPath);
+       
+    return `flex items-center gap-3 px-4 py-3 rounded-xl text-[14px] font-bold transition-all ${
+      isActive 
+        ? "bg-[#3155C6] dark:bg-blue-600 text-white shadow-md shadow-blue-500/20" 
+        : "text-[#475569] dark:text-gray-400 hover:bg-slate-50 dark:hover:bg-gray-800/50 hover:text-[#1E293B] dark:hover:text-white"
+    }`;
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/", { replace: true });
+  };
 
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const saved = localStorage.getItem("theme");
@@ -37,27 +60,25 @@ export function DashboardLayout() {
         </div>
         
         <nav className="flex flex-col gap-1 px-4 py-2 flex-1 overflow-y-auto no-scrollbar">
-          <Link to="/dashboard" className={`flex items-center gap-3 px-4 py-3.5 rounded-xl text-[14px] font-bold transition-all ${
-            path === "/dashboard" || path === "/" ? "bg-[#3155C6] dark:bg-blue-600 text-white shadow-md shadow-blue-500/20" : "hover:bg-slate-50 dark:hover:bg-gray-800/50"
-          }`}>
+          <Link to="/dashboard" className={getNavLinkClass("/dashboard")}>
              Dashboard
           </Link>
-          <Link to="/courses" className="flex items-center gap-3 px-4 py-3.5 rounded-xl text-[14px] font-semibold text-[#475569] dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800/50 transition-all">
+          <Link to="/courses" className={getNavLinkClass("/courses")}>
              My Courses
           </Link>
 
           <div className="mt-6 mb-2 ml-4">
             <p className="text-[11px] font-bold text-[#94A3B8] dark:text-gray-500 tracking-widest uppercase">Exams</p>
           </div>
-          <Link to="/exams/sat" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-[14px] font-semibold text-[#475569] dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800/50 transition-all">
+          <Link to="/exams/sat" className={getNavLinkClass("/exams/sat")}>
              <div className="w-6 h-6 rounded bg-[#8B5CF6] text-white flex items-center justify-center text-[9px] font-bold">SAT</div>
              SAT
           </Link>
-          <Link to="/exams/ap" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-[14px] font-semibold text-[#475569] dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800/50 transition-all">
+          <Link to="/exams/ap" className={getNavLinkClass("/exams/ap")}>
              <div className="w-6 h-6 rounded bg-[#64748B] text-white flex items-center justify-center text-[9px] font-bold">AP</div>
              AP
           </Link>
-          <Link to="/exams/act" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-[14px] font-semibold text-[#475569] dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800/50 transition-all">
+          <Link to="/exams/act" className={getNavLinkClass("/exams/act")}>
              <div className="w-6 h-6 rounded bg-[#0EA5E9] text-white flex items-center justify-center text-[9px] font-bold">ACT</div>
              ACT
           </Link>
@@ -65,38 +86,38 @@ export function DashboardLayout() {
           <div className="mt-6 mb-2 ml-4">
             <p className="text-[11px] font-bold text-[#94A3B8] dark:text-gray-500 tracking-widest uppercase">Practice</p>
           </div>
-          <Link to="/practice/questions" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-[14px] font-semibold text-[#475569] dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800/50 transition-all">
+          <Link to="/practice/questions" className={getNavLinkClass("/practice/questions")}>
              Question Bank
           </Link>
-          <Link to="/practice/frq" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-[14px] font-semibold text-[#475569] dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800/50 transition-all">
+          <Link to="/practice/frq" className={getNavLinkClass("/practice/frq")}>
              FRQ Practice
           </Link>
-          <Link to="/practice/mcq" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-[14px] font-semibold text-[#475569] dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800/50 transition-all">
+          <Link to="/practice/mcq" className={getNavLinkClass("/practice/mcq")}>
              MCQ Practice
           </Link>
 
           <div className="mt-6 mb-2 ml-4">
             <p className="text-[11px] font-bold text-[#94A3B8] dark:text-gray-500 tracking-widest uppercase">Analytics</p>
           </div>
-          <Link to="/analytics/performance" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-[14px] font-semibold text-[#475569] dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800/50 transition-all">
+          <Link to="/analytics/performance" className={getNavLinkClass("/analytics/performance")}>
              Performance
           </Link>
-          <Link to="/analytics/mistakes" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-[14px] font-semibold text-[#475569] dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800/50 transition-all">
+          <Link to="/analytics/mistakes" className={getNavLinkClass("/analytics/mistakes")}>
              Review Mistakes
           </Link>
 
           <div className="mt-8 mb-4 border-t border-slate-100 dark:border-gray-800 mx-4"></div>
           
-          <Link to="/resources" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-[14px] font-semibold text-[#475569] dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800/50 transition-all">
+          <Link to="/resources" className={getNavLinkClass("/resources")}>
              Resources
           </Link>
-          <Link to="/calendar" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-[14px] font-semibold text-[#475569] dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800/50 transition-all">
+          <Link to="/calendar" className={getNavLinkClass("/calendar")}>
              Calendar
           </Link>
-          <Link to="/settings" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-[14px] font-semibold text-[#475569] dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800/50 transition-all">
+          <Link to="/settings" className={getNavLinkClass("/settings")}>
              Settings
           </Link>
-          <Link to="/support" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-[14px] font-semibold text-[#475569] dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800/50 transition-all mb-8">
+          <Link to="/support" className={`${getNavLinkClass("/support")} mb-8`}>
              Support
           </Link>
         </nav>
@@ -141,12 +162,26 @@ export function DashboardLayout() {
              
              <div className="w-px h-8 bg-[#E2E8F0] dark:bg-gray-800"></div>
              
-             <div className="flex items-center gap-3 cursor-pointer group">
-                <div className="w-10 h-10 rounded-full overflow-hidden border border-[#E2E8F0] dark:border-gray-700">
-                   <img src={`https://ui-avatars.com/api/?name=Khushi+Shetty&background=000000&color=ffffff&bold=true`} alt="Profile" className="w-full h-full object-cover" />
-                </div>
-                <span className="font-bold text-sm text-[#1E293B] dark:text-white group-hover:text-[#3155C6] dark:group-hover:text-[#60A5FA] transition-colors hidden sm:block">Khushi Shetty</span>
-                <ChevronDown className="w-4 h-4 text-[#94A3B8]" />
+             <div className="relative">
+                 <div className="flex items-center gap-3 cursor-pointer group" onClick={() => setShowDropdown(!showDropdown)}>
+                    <div className="w-10 h-10 rounded-full overflow-hidden border border-[#E2E8F0] dark:border-gray-700">
+                       <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(userName)}&background=000000&color=ffffff&bold=true`} alt="Profile" className="w-full h-full object-cover" />
+                    </div>
+                    <span className="font-bold text-sm text-[#1E293B] dark:text-white group-hover:text-[#3155C6] dark:group-hover:text-[#60A5FA] transition-colors hidden sm:block">{userName}</span>
+                    <ChevronDown className={`w-4 h-4 text-[#94A3B8] transition-transform ${showDropdown ? 'rotate-180' : ''}`} />
+                 </div>
+                 
+                 {showDropdown && (
+                    <div className="absolute top-12 right-0 w-48 bg-white dark:bg-[#1E293B] rounded-xl shadow-lg border border-[#E2E8F0] dark:border-gray-700 py-1 z-50">
+                        <button 
+                            onClick={handleLogout}
+                            className="w-full text-left px-4 py-2 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+                        >
+                            <LogOut className="w-4 h-4" />
+                            Log out
+                        </button>
+                    </div>
+                 )}
              </div>
           </div>
         </header>

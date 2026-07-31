@@ -73,36 +73,37 @@ function AnimatedRoutes() {
               <Route path="/exam/submit" element={<ExamSubmission />} />
           </Route>
 
-          <Route element={<DashboardLayout />}>
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/study-plan" element={<StudyPlanPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/courses" element={<CoursesPage />} />
-              
-              <Route path="/practice/questions" element={<QuestionBank />} />
-              <Route path="/practice/frq" element={<FrqPractice />} />
-              <Route path="/practice/mcq" element={<McqPractice />} />
-              
-              <Route path="/analytics/performance" element={<AnalyticsPage />} />
-              <Route path="/analytics/mistakes" element={<ReviewMistakesPage />} />
-              
-              <Route path="/exam/dashboard" element={<ExamDashboard />} />
-              <Route path="/exams/:subject" element={<ExamDashboard />} />
-              <Route path="/exam/results/:id" element={<ExamResults />} />
-          </Route>
+          <Route element={<ProtectedRoute requireAuth={true} />}>
+            <Route element={<DashboardLayout />}>
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/study-plan" element={<StudyPlanPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/courses" element={<CoursesPage />} />
+                
+                <Route path="/practice/questions" element={<QuestionBank />} />
+                <Route path="/practice/frq" element={<FrqPractice />} />
+                <Route path="/practice/mcq" element={<McqPractice />} />
+                
+                <Route path="/analytics/performance" element={<AnalyticsPage />} />
+                <Route path="/analytics/mistakes" element={<ReviewMistakesPage />} />
+                
+                <Route path="/exam/dashboard" element={<ExamDashboard />} />
+                <Route path="/exams/:subject" element={<ExamDashboard />} />
+                <Route path="/exam/results/:id" element={<ExamResults />} />
+            </Route>
 
-          <Route element={<PracticeLayout />}>
+            <Route element={<PracticeLayout />}>
+                <Route path="/practice/adaptive" element={<AdaptivePractice />} />
+                <Route path="/practice/results" element={<PracticeResults />} />
+            </Route>
 
-              <Route path="/practice/adaptive" element={<AdaptivePractice />} />
-              <Route path="/practice/results" element={<PracticeResults />} />
-          </Route>
-
-          <Route element={<ExamLayout />}>
-              <Route path="/exam/engine/:id" element={<SATExamOrchestrator />} />
-              <Route path="/exam/math/:id" element={<ExamMathEngine />} />
-              <Route path="/exam/review/:id" element={<ExamModuleProgress />} />
-              <Route path="/exam/mcq/:id" element={<ExamMCQ />} />
-              <Route path="/exam/frq/:id" element={<ExamFRQ />} />
+            <Route element={<ExamLayout />}>
+                <Route path="/exam/engine/:id" element={<SATExamOrchestrator />} />
+                <Route path="/exam/math/:id" element={<ExamMathEngine />} />
+                <Route path="/exam/review/:id" element={<ExamModuleProgress />} />
+                <Route path="/exam/mcq/:id" element={<ExamMCQ />} />
+                <Route path="/exam/frq/:id" element={<ExamFRQ />} />
+            </Route>
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
