@@ -216,6 +216,12 @@ export const submitExam = async (req, res) => {
     let score = 0;
     let markedCount = 0;
 
+    let correct = 0;
+    let wrong = 0;
+    let skipped = 0;
+
+    const sectionStatsMap = {};
+
     const questionIds = attempt.answers.map((answer) => answer.questionId);
 
     const questions = await Question.find({
@@ -241,11 +247,35 @@ export const submitExam = async (req, res) => {
         markedCount++;
       }
 
-      if (question.correctAnswer === answer.selectedAnswer) {
+      const sectionId = question.sectionId.toString();
+
+      if (!sectionStatsMap[sectionId]) {
+        sectionStatsMap[sectionId] = {
+          sectionId: question.sectionId,
+          questions: 0,
+          correct: 0,
+          wrong: 0,
+          skipped: 0,
+          timeSpent: 0,
+          status: "Completed",
+        };
+      }
+
+      sectionStatsMap[sectionId].questions++;
+      sectionStatsMap[sectionId].timeSpent += answer.timeTaken || 0;
+
+      if (answer.selectedAnswer === null) {
+        skipped++;
+        sectionStatsMap[sectionId].skipped++;
+      } else if (question.correctAnswer === answer.selectedAnswer) {
         answer.isCorrect = true;
         score += question.marks;
+        correct++;
+        sectionStatsMap[sectionId].correct++;
       } else {
         answer.isCorrect = false;
+        wrong++;
+        sectionStatsMap[sectionId].wrong++;
       }
     }
 
@@ -316,11 +346,10 @@ export const getResult = async (req, res) => {
         wrong++;
       }
     }
-    const skipped = Math.max(
-      0,
-      attempt.examId.totalQuestions - attempt.answers.length,
-    );
-
+    const skipped = attempt.answers.filter(
+      (answer) => answer.selectedAnswer === null,
+    ).length;
+    
     const accuracy =
       attempt.answers.length > 0
         ? Number(((correct / attempt.answers.length) * 100).toFixed(2))

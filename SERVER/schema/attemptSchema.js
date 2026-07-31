@@ -22,6 +22,10 @@ const answerSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    timeTaken:{
+      type:Number,
+      default:0
+    },
   },
   { _id: false },
 );

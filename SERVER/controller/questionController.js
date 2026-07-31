@@ -4,8 +4,20 @@ import Exam from "../schema/examSchema.js";
 // Create Question
 export const createQuestion = async (req, res) => {
   try {
-    const { examId, sectionId, question, options, correctAnswer, marks } =
-      req.body;
+    const {
+      examId,
+      sectionId,
+      question,
+      options,
+      correctAnswer,
+      marks,
+      subject,
+      topic,
+      subtopic,
+      difficulty,
+      questionNumber,
+      type,
+    } = req.body;
 
     // 1. Check if exam exists
     const exam = await Exam.findById(examId);
@@ -44,6 +56,12 @@ export const createQuestion = async (req, res) => {
       options,
       correctAnswer,
       marks,
+      subject,
+      topic,
+      subtopic,
+      difficulty,
+      questionNumber,
+      type,
     });
 
     // 4. Update total questions

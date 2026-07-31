@@ -28,13 +28,43 @@ const questionSchema = new mongoose.Schema(
     },
 
     correctAnswer: {
-      type: String,
+      type: Number,
       required: true,
     },
 
     marks: {
       type: Number,
       default: 1,
+    },
+    subject: {
+      type: String,
+      enum: ["Math", "Reading & Writing"],
+      required: true,
+    },
+
+    topic: {
+      type: String,
+      required: true,
+    },
+
+    subtopic: {
+      type: String,
+      default: "",
+    },
+
+    difficulty: {
+      type: String,
+      enum: ["Easy", "Medium", "Hard"],
+      default: "Medium",
+    },
+    questionNumber: {
+      type: Number,
+      required: true,
+    },
+    type: {
+      type: String,
+      enum: ["MCQ", "FRQ"],
+      default: "MCQ",
     },
   },
   {

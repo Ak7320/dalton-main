@@ -9,6 +9,8 @@ import userRoute from "./routes/userRotue.js";
 import examRoute from "./routes/examRoute.js";
 import questionRoute from "./routes/questionRoute.js";
 import attemptRoute from "./routes/attemptRoute.js";
+import analyticsRoute from "./routes/analytics.routes.js";
+import reviewRoute from "./routes/review.routes.js";
 const app = express();
 
 app.use(express.json());
@@ -29,6 +31,9 @@ app.use("/api/user", userRoute);
 app.use("/api/exams", examRoute);
 app.use("/api/questions", questionRoute);
 app.use("/api/attempt", attemptRoute);
+app.use("/api/analytics", analyticsRoute);
+app.use("/api/review", reviewRoute);
+
 
 app.listen(process.env.PORT || 5000, () => {
   console.log("Server is running on port " + (process.env.PORT || 5000));
