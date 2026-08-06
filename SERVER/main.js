@@ -11,6 +11,7 @@ import questionRoute from "./routes/questionRoute.js";
 import attemptRoute from "./routes/attemptRoute.js";
 import analyticsRoute from "./routes/analytics.routes.js";
 import reviewRoute from "./routes/review.routes.js";
+import practiceRoute from "./routes/practice.routes.js";
 const app = express();
 
 app.use(express.json());
@@ -33,6 +34,7 @@ app.use("/api/questions", questionRoute);
 app.use("/api/attempt", attemptRoute);
 app.use("/api/analytics", analyticsRoute);
 app.use("/api/review", reviewRoute);
+app.use("/api/practice", practiceRoute);
 
 
 app.listen(process.env.PORT || 5000, () => {

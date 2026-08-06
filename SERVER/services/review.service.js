@@ -2,52 +2,47 @@ import Attempt from "../schema/attemptSchema.js";
 import Question from "../schema/questionSchema.js";
 
 export const reviewMistakes = async (userId) => {
-
   const attempts = await Attempt.find({
     userId,
     status: "completed",
   });
 
-  const mistakes = [];
+  const wrongAnswers = [];
 
-  for (const attempt of attempts) {
+  attempts.forEach((attempt) => {
+    attempt.answers.forEach((answer) => {
+      if (!answer.isCorrect) {
+        wrongAnswers.push(answer);
+      }
+    });
+  });
 
-    for (const answer of attempt.answers) {
+  const questionIds = wrongAnswers.map((a) => a.questionId);
 
-      if (answer.isCorrect) continue;
+  const questions = await Question.find({
+    _id: { $in: questionIds },
+  });
 
-      const question = await Question.findById(answer.questionId);
+  const mistakes = wrongAnswers.map((answer) => {
+    const question = questions.find(
+      (q) => q._id.toString() === answer.questionId.toString()
+    );
 
-      if (!question) continue;
+    if (!question) return null;
 
-      mistakes.push({
+    return {
+      questionId: question._id,
+      question: question.question,
+      options: question.options,
+      subject: question.subject,
+      topic: question.topic,
+      difficulty: question.difficulty,
+      selectedAnswer: answer.selectedAnswer,
+      correctAnswer: question.correctAnswer,
+      markedForReview: answer.markedForReview,
+      timeTaken: answer.timeTaken,
+    };
+  });
 
-        questionId: question._id,
-
-        question: question.question,
-
-        options: question.options,
-
-        subject: question.subject,
-
-        topic: question.topic,
-
-        difficulty: question.difficulty,
-
-        selectedAnswer: answer.selectedAnswer,
-
-        correctAnswer: question.correctAnswer,
-
-        markedForReview: answer.markedForReview,
-
-        timeTaken: answer.timeTaken,
-
-      });
-
-    }
-
-  }
-
-  return mistakes;
-
+  return mistakes.filter(Boolean);
 };

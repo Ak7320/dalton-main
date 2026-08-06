@@ -18,6 +18,12 @@ const questionSchema = new mongoose.Schema(
       required: true,
     },
 
+    category: {
+    type: String,
+    enum:["SAT","AP","ACT"],
+    required:true
+},
+
     options: {
       type: [String],
       required: true,
