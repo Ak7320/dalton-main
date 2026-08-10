@@ -3,7 +3,6 @@ import Question from "../schema/questionSchema.js";
 import Exam from "../schema/examSchema.js";
 
 export const dashboardAnalytics = async (userId) => {
-
   const attempts = await Attempt.find({
     userId,
     status: "completed",
@@ -16,18 +15,38 @@ export const dashboardAnalytics = async (userId) => {
   let totalScore = 0;
 
   attempts.forEach((attempt) => {
+    // Overall score already includes manually graded FRQs
+    totalScore += attempt.score || 0;
 
-    totalScore += attempt.score;
+    attempt.answers.forEach((answer) => {
+      // =========================
+      // MCQ
+      // =========================
+      if (answer.selectedAnswer !== null) {
+        totalQuestions++;
 
-    attempt.answers.forEach(answer => {
+        if (answer.isCorrect) {
+          correct++;
+        }
+      }
 
-      totalQuestions++;
+      // =========================
+      // FRQ
+      // =========================
+      else if (
+        answer.answer &&
+        answer.answer.trim().length > 0
+      ) {
+        // Only include manually graded FRQs
+        if (answer.gradingStatus === "graded") {
+          totalQuestions++;
 
-      if (answer.isCorrect)
-        correct++;
-
+          if ((answer.score || 0) > 0) {
+            correct++;
+          }
+        }
+      }
     });
-
   });
 
   const accuracy =
@@ -41,15 +60,10 @@ export const dashboardAnalytics = async (userId) => {
       : Math.round(totalScore / testsTaken);
 
   return {
-
     testsTaken,
-
     questionsSolved: totalQuestions,
-
     accuracy,
-
     averageScore,
-
   };
 };
 export const scoreTrend = async (userId) => {
@@ -70,7 +84,6 @@ export const scoreTrend = async (userId) => {
   }));
 };
 export const strengthsAnalytics = async (userId) => {
-
   const attempts = await Attempt.find({
     userId,
     status: "completed",
@@ -79,9 +92,7 @@ export const strengthsAnalytics = async (userId) => {
   const topicStats = {};
 
   for (const attempt of attempts) {
-
     for (const answer of attempt.answers) {
-
       const question = await Question.findById(answer.questionId);
 
       if (!question) continue;
@@ -89,18 +100,58 @@ export const strengthsAnalytics = async (userId) => {
       const topic = question.topic;
 
       if (!topicStats[topic]) {
-
         topicStats[topic] = {
           total: 0,
           correct: 0,
         };
-
       }
 
-      topicStats[topic].total++;
+      // =========================
+      // MCQ
+      // =========================
+      if (question.type === "MCQ") {
+        // Don't count unanswered MCQs
+        if (answer.selectedAnswer === null) {
+          continue;
+        }
 
-      if (answer.isCorrect) {
-        topicStats[topic].correct++;
+        topicStats[topic].total++;
+
+        if (answer.isCorrect) {
+          topicStats[topic].correct++;
+        }
+      }
+
+      // =========================
+      // FRQ
+      // =========================
+      else if (question.type === "FRQ") {
+        // Unanswered FRQ
+        const hasTextAnswer =
+          answer.answer &&
+          answer.answer.trim().length > 0;
+
+        const hasImageAnswer =
+          answer.answerImage &&
+          answer.answerImage.trim().length > 0;
+
+        if (!hasTextAnswer && !hasImageAnswer) {
+          continue;
+        }
+
+        // Don't count pending FRQs as correct or wrong
+        if (answer.gradingStatus !== "graded") {
+          continue;
+        }
+
+        topicStats[topic].total++;
+
+        // Full-credit / partial-credit FRQ
+        const frqScore = answer.score || 0;
+
+        if (frqScore > 0) {
+          topicStats[topic].correct++;
+        }
       }
     }
   }
@@ -109,6 +160,10 @@ export const strengthsAnalytics = async (userId) => {
   const focusAreas = [];
 
   Object.entries(topicStats).forEach(([topic, value]) => {
+    // Ignore topics with no graded/answered questions
+    if (value.total === 0) {
+      return;
+    }
 
     const accuracy = Math.round(
       (value.correct / value.total) * 100
@@ -126,11 +181,15 @@ export const strengthsAnalytics = async (userId) => {
     } else {
       focusAreas.push(item);
     }
-
   });
 
-  strengths.sort((a, b) => b.accuracy - a.accuracy);
-  focusAreas.sort((a, b) => a.accuracy - b.accuracy);
+  strengths.sort(
+    (a, b) => b.accuracy - a.accuracy
+  );
+
+  focusAreas.sort(
+    (a, b) => a.accuracy - b.accuracy
+  );
 
   return {
     strengths,
@@ -138,7 +197,6 @@ export const strengthsAnalytics = async (userId) => {
   };
 };
 export const detailedAnalytics = async (userId) => {
-
   const attempts = await Attempt.find({
     userId,
     status: "completed",
@@ -152,20 +210,72 @@ export const detailedAnalytics = async (userId) => {
   let totalTime = 0;
 
   for (const attempt of attempts) {
-
     for (const answer of attempt.answers) {
-
       const question = await Question.findById(answer.questionId);
 
       if (!question) continue;
+
+      // =========================
+      // Determine whether answer
+      // should be included
+      // =========================
+
+      let isAnswered = false;
+      let isCorrect = false;
+
+      // MCQ
+      if (question.type === "MCQ") {
+        if (answer.selectedAnswer === null) {
+          continue;
+        }
+
+        isAnswered = true;
+        isCorrect = answer.isCorrect === true;
+      }
+
+      // FRQ
+      else if (question.type === "FRQ") {
+        const hasTextAnswer =
+          answer.answer &&
+          answer.answer.trim().length > 0;
+
+        const hasImageAnswer =
+          answer.answerImage &&
+          answer.answerImage.trim().length > 0;
+
+        // No answer
+        if (!hasTextAnswer && !hasImageAnswer) {
+          continue;
+        }
+
+        // Still waiting for manual grading
+        if (answer.gradingStatus !== "graded") {
+          continue;
+        }
+
+        isAnswered = true;
+
+        // For now, any positive FRQ score
+        // is treated as correct.
+        isCorrect = (answer.score || 0) > 0;
+      }
+
+      if (!isAnswered) {
+        continue;
+      }
 
       totalQuestions++;
 
       totalTime += answer.timeTaken || 0;
 
-      if (answer.isCorrect) totalCorrect++;
+      if (isCorrect) {
+        totalCorrect++;
+      }
 
+      // =========================
       // Subject Stats
+      // =========================
+
       if (!subjectStats[question.subject]) {
         subjectStats[question.subject] = {
           attempted: 0,
@@ -175,11 +285,14 @@ export const detailedAnalytics = async (userId) => {
 
       subjectStats[question.subject].attempted++;
 
-      if (answer.isCorrect) {
+      if (isCorrect) {
         subjectStats[question.subject].correct++;
       }
 
+      // =========================
       // Difficulty Stats
+      // =========================
+
       if (!difficultyStats[question.difficulty]) {
         difficultyStats[question.difficulty] = {
           attempted: 0,
@@ -189,12 +302,10 @@ export const detailedAnalytics = async (userId) => {
 
       difficultyStats[question.difficulty].attempted++;
 
-      if (answer.isCorrect) {
+      if (isCorrect) {
         difficultyStats[question.difficulty].correct++;
       }
-
     }
-
   }
 
   const averageTime =
@@ -203,21 +314,13 @@ export const detailedAnalytics = async (userId) => {
       : Math.round(totalTime / totalQuestions);
 
   return {
-
     totalQuestions,
-
     totalCorrect,
-
     totalIncorrect: totalQuestions - totalCorrect,
-
     averageTime,
-
     subjectStats,
-
     difficultyStats,
-
   };
-
 };
 
 export const examHistory = async (userId) => {
@@ -262,7 +365,6 @@ export const examHistory = async (userId) => {
   return history;
 };
 export const performanceByExam = async (userId) => {
-
   const attempts = await Attempt.find({
     userId,
     status: "completed",
@@ -273,7 +375,6 @@ export const performanceByExam = async (userId) => {
   const performance = [];
 
   for (const attempt of attempts) {
-
     let mathScore = 0;
     let readingScore = 0;
 
@@ -281,29 +382,48 @@ export const performanceByExam = async (userId) => {
     let readingTotal = 0;
 
     for (const answer of attempt.answers) {
-
       const question = answer.questionId;
 
       if (!question) continue;
 
+      // =========================
+      // Math
+      // =========================
       if (question.subject === "Math") {
-
         mathTotal += question.marks;
 
-        if (answer.isCorrect)
-          mathScore += question.marks;
+        if (question.type === "MCQ") {
+          if (answer.isCorrect) {
+            mathScore += question.marks;
+          }
+        } else if (question.type === "FRQ") {
+          if (answer.gradingStatus === "graded") {
+            mathScore += answer.score || 0;
+          }
+        }
+      }
 
-      } else if (question.subject === "Reading & Writing") {
-
+      // =========================
+      // Reading & Writing
+      // =========================
+      else if (
+        question.subject === "Reading & Writing"
+      ) {
         readingTotal += question.marks;
 
-        if (answer.isCorrect)
-          readingScore += question.marks;
+        if (question.type === "MCQ") {
+          if (answer.isCorrect) {
+            readingScore += question.marks;
+          }
+        } else if (question.type === "FRQ") {
+          if (answer.gradingStatus === "graded") {
+            readingScore += answer.score || 0;
+          }
+        }
       }
     }
 
     performance.push({
-
       examId: attempt.examId._id,
 
       examTitle: attempt.examId.title,
@@ -328,11 +448,8 @@ export const performanceByExam = async (userId) => {
       },
 
       submittedAt: attempt.submittedAt,
-
     });
-
   }
 
   return performance;
-
 };

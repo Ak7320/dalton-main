@@ -19,17 +19,25 @@ const questionSchema = new mongoose.Schema(
     },
 
     category: {
-    type: String,
-    enum:["SAT","AP","ACT"],
-    required:true
-},
+      type: String,
+      enum: ["SAT", "AP", "ACT"],
+      required: true,
+    },
 
     options: {
       type: [String],
       required: true,
       validate: {
-        validator: (arr) => arr.length >= 2,
-        message: "A question must have at least 2 options.",
+        validator: function (arr) {
+          // FRQ questions don't need options
+          if (this.type === "FRQ") {
+            return true;
+          }
+
+          // MCQ questions must have at least 2 options
+          return arr.length >= 2;
+        },
+        message: "An MCQ question must have at least 2 options.",
       },
     },
 
@@ -42,10 +50,17 @@ const questionSchema = new mongoose.Schema(
       type: Number,
       default: 1,
     },
+
     subject: {
       type: String,
       enum: ["Math", "Reading & Writing"],
       required: true,
+    },
+
+    module: {
+      type: String,
+      default: "",
+      trim:true,
     },
 
     topic: {
@@ -63,19 +78,27 @@ const questionSchema = new mongoose.Schema(
       enum: ["Easy", "Medium", "Hard"],
       default: "Medium",
     },
+
     questionNumber: {
       type: Number,
       required: true,
     },
+
     type: {
       type: String,
       enum: ["MCQ", "FRQ"],
       default: "MCQ",
     },
+
+    status: {
+      type: String,
+      enum: ["Draft", "Published"],
+      default: "Published",
+    },
   },
   {
     timestamps: true,
-  },
+  }
 );
 
 const Question = mongoose.model("Question", questionSchema);

@@ -5,21 +5,52 @@ import Attempt from "../schema/attemptSchema.js";
 import xlsx from "xlsx";
 
 export const dashboardService = async () => {
-  const totalStudents = await User.countDocuments({
-    isAdmin: false,
-  });
+  const [
+    totalStudents,
+    totalQuestions,
+    totalExams,
+    totalAttempts,
+    completedAttempts,
+    inProgressAttempts,
+    publishedQuestions,
+    draftQuestions,
+  ] = await Promise.all([
+    User.countDocuments({
+      isAdmin: false,
+    }),
 
-  const totalQuestions = await Question.countDocuments();
+    Question.countDocuments(),
 
-  const totalExams = await Exam.countDocuments();
+    Exam.countDocuments(),
 
-  const totalAttempts = await Attempt.countDocuments();
+    Attempt.countDocuments(),
+
+    Attempt.countDocuments({
+      status: "completed",
+    }),
+
+    Attempt.countDocuments({
+      status: "in_progress",
+    }),
+
+    Question.countDocuments({
+      status: "Published",
+    }),
+
+    Question.countDocuments({
+      status: "Draft",
+    }),
+  ]);
 
   return {
     totalStudents,
     totalQuestions,
     totalExams,
     totalAttempts,
+    completedAttempts,
+    inProgressAttempts,
+    publishedQuestions,
+    draftQuestions,
   };
 };
 export const bulkUploadService = async (file) => {
@@ -62,6 +93,7 @@ export const bulkUploadService = async (file) => {
 
         question: row.question,
         category: row.category,
+
         options:
           typeof row.options === "string"
             ? JSON.parse(row.options)
@@ -71,6 +103,7 @@ export const bulkUploadService = async (file) => {
         marks: Number(row.marks || 1),
 
         subject: row.subject,
+        module: row.module || "",
         topic: row.topic,
         subtopic: row.subtopic || "",
 
@@ -79,6 +112,8 @@ export const bulkUploadService = async (file) => {
         questionNumber: Number(row.questionNumber),
 
         type: row.type || "MCQ",
+
+        status: row.status || "Published",
       });
     } catch (error) {
       failedRows.push({
@@ -114,5 +149,305 @@ export const bulkUploadService = async (file) => {
     failed: failedRows.length,
     failedRows,
     message: "Bulk upload completed successfully.",
+  };
+};
+export const getPendingFRQsService = async () => {
+  const attempts = await Attempt.find({
+    status: "completed",
+    "answers.gradingStatus": "pending",
+  })
+    .populate("userId", "name email")
+    .populate("examId", "title");
+
+  const pendingFRQs = [];
+
+  for (const attempt of attempts) {
+    for (const answer of attempt.answers) {
+      if (answer.gradingStatus !== "pending") {
+        continue;
+      }
+
+      const question = await Question.findById(answer.questionId);
+
+      if (!question || question.type !== "FRQ") {
+        continue;
+      }
+
+      pendingFRQs.push({
+        attemptId: attempt._id,
+        user: attempt.userId,
+        exam: attempt.examId,
+        question,
+        answer: {
+          questionId: answer.questionId,
+          answer: answer.answer,
+          answerImage: answer.answerImage,
+          markedForReview: answer.markedForReview,
+          timeTaken: answer.timeTaken,
+          gradingStatus: answer.gradingStatus,
+          score: answer.score,
+          feedback: answer.feedback,
+        },
+        submittedAt: attempt.submittedAt,
+      });
+    }
+  }
+
+  return pendingFRQs;
+};
+export const gradeFRQService = async (
+  attemptId,
+  questionId,
+  score,
+  feedback,
+) => {
+  const attempt = await Attempt.findById(attemptId);
+
+  if (!attempt) {
+    throw new Error("Attempt not found");
+  }
+
+  const answer = attempt.answers.find(
+    (item) => item.questionId.toString() === questionId.toString(),
+  );
+
+  if (!answer) {
+    throw new Error("Answer not found in attempt");
+  }
+
+  const question = await Question.findById(questionId);
+
+  if (!question) {
+    throw new Error("Question not found");
+  }
+
+  if (question.type !== "FRQ") {
+    throw new Error("This question is not an FRQ");
+  }
+
+  if (answer.gradingStatus !== "pending") {
+    throw new Error("FRQ has already been graded");
+  }
+
+  if (score < 0 || score > question.marks) {
+    throw new Error(`Score must be between 0 and ${question.marks}`);
+  }
+
+  // Save manual grading
+  answer.score = score;
+  answer.feedback = feedback || "";
+  answer.gradingStatus = "graded";
+
+  // Add FRQ score to overall attempt score
+  attempt.score += score;
+
+  await attempt.save();
+
+  return {
+    attemptId: attempt._id,
+    questionId: answer.questionId,
+    score: answer.score,
+    feedback: answer.feedback,
+    gradingStatus: answer.gradingStatus,
+    totalScore: attempt.score,
+  };
+};
+export const getQuestionBankService = async ({
+  search = "",
+  subject,
+  difficulty,
+  module,
+  status,
+  category,
+  type,
+  examId,
+  page = 1,
+  limit = 20,
+}) => {
+  
+  const filter = {};
+
+  // Search
+  if (search.trim()) {
+    filter.question = {
+      $regex: search.trim(),
+      $options: "i",
+    };
+  }
+
+  // Filters
+  if (subject) {
+    filter.subject = subject;
+  }
+
+  if (difficulty) {
+    filter.difficulty = difficulty;
+  }
+
+  if (module) {
+    filter.module = module;
+  }
+
+  if (status) {
+    filter.status = status;
+  }
+
+  if (category) {
+    filter.category = category;
+  }
+
+  if (type) {
+    filter.type = type;
+  }
+
+  if (examId) {
+    filter.examId = examId;
+  }
+
+  const pageNumber = Math.max(Number(page) || 1, 1);
+  const pageLimit = Math.min(Math.max(Number(limit) || 20, 1), 100);
+
+  const skip = (pageNumber - 1) * pageLimit;
+
+  const [questions, total] = await Promise.all([
+    Question.find(filter)
+      .populate("examId", "title category type")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(pageLimit),
+
+    Question.countDocuments(filter),
+  ]);
+
+  return {
+    questions,
+    pagination: {
+      total,
+      page: pageNumber,
+      limit: pageLimit,
+      totalPages: Math.ceil(total / pageLimit),
+    },
+  };
+};
+export const updateQuestionStatusService = async (questionId, status) => {
+  if (!["Draft", "Published"].includes(status)) {
+    throw new Error("Status must be either Draft or Published");
+  }
+
+  const question = await Question.findByIdAndUpdate(
+    questionId,
+    { status },
+    {
+      new: true,
+      runValidators: true,
+    },
+  );
+
+  if (!question) {
+    throw new Error("Question not found");
+  }
+
+  return question;
+};
+export const importQuestionsJSONService = async (questions) => {
+  if (!Array.isArray(questions)) {
+    throw new Error("JSON data must contain an array of questions.");
+  }
+
+  if (questions.length === 0) {
+    throw new Error("JSON file contains no questions.");
+  }
+
+  const questionsToInsert = [];
+  const failedRows = [];
+
+  for (let i = 0; i < questions.length; i++) {
+    const row = questions[i];
+
+    try {
+      const exam = await Exam.findOne({
+        title: row.examTitle,
+      });
+
+      if (!exam) {
+        throw new Error(`Exam '${row.examTitle}' not found`);
+      }
+
+      const section = exam.sections.find(
+        (section) => section.name === row.sectionName,
+      );
+
+      if (!section) {
+        throw new Error(`Section '${row.sectionName}' not found`);
+      }
+
+      let options = row.options || [];
+
+      if (typeof options === "string") {
+        options = JSON.parse(options);
+      }
+
+      questionsToInsert.push({
+        examId: exam._id,
+        sectionId: section._id,
+
+        question: row.question,
+        category: row.category,
+
+        options,
+
+        correctAnswer:
+          row.correctAnswer !== undefined ? Number(row.correctAnswer) : 0,
+
+        marks: Number(row.marks || 1),
+
+        subject: row.subject,
+        module: row.module || "",
+        topic: row.topic,
+        subtopic: row.subtopic || "",
+
+        difficulty: row.difficulty || "Medium",
+
+        questionNumber: Number(row.questionNumber),
+
+        type: row.type || "MCQ",
+
+        status: row.status || "Published",
+      });
+    } catch (error) {
+      failedRows.push({
+        row: i + 1,
+        error: error.message,
+      });
+    }
+  }
+
+  let inserted = [];
+
+  if (questionsToInsert.length > 0) {
+    inserted = await Question.insertMany(questionsToInsert);
+
+    const examIds = [
+      ...new Set(
+        questionsToInsert.map((question) => question.examId.toString()),
+      ),
+    ];
+
+    for (const examId of examIds) {
+      const total = await Question.countDocuments({
+        examId,
+      });
+
+      await Exam.findByIdAndUpdate(examId, {
+        totalQuestions: total,
+      });
+    }
+  }
+
+  return {
+    uploaded: inserted.length,
+    failed: failedRows.length,
+    failedRows,
+    message: "JSON import completed successfully.",
   };
 };

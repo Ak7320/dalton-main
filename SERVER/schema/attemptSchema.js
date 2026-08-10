@@ -8,9 +8,22 @@ const answerSchema = new mongoose.Schema(
       required: true,
     },
 
+    // MCQ answer
     selectedAnswer: {
       type: Number,
       default: null,
+    },
+
+    // FRQ text answer
+    answer: {
+      type: String,
+      default: "",
+    },
+
+    // FRQ uploaded image URL/path
+    answerImage: {
+      type: String,
+      default: "",
     },
 
     isCorrect: {
@@ -22,9 +35,27 @@ const answerSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-    timeTaken:{
-      type:Number,
-      default:0
+
+    timeTaken: {
+      type: Number,
+      default: 0,
+    },
+
+    // FRQ manual grading
+    gradingStatus: {
+      type: String,
+      enum: ["pending", "graded"],
+      default: "pending",
+    },
+
+    score: {
+      type: Number,
+      default: null,
+    },
+
+    feedback: {
+      type: String,
+      default: "",
     },
   },
   { _id: false },
