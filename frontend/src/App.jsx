@@ -12,6 +12,7 @@ import { PublicLayout } from "@/layouts/PublicLayout.jsx";
 import { DashboardLayout } from "@/layouts/DashboardLayout.jsx";
 import { ExamLayout } from "@/layouts/ExamLayout.jsx";
 import { PracticeLayout } from "@/layouts/PracticeLayout.jsx";
+import { AdminLayout } from "@/layouts/AdminLayout.jsx";
 
 // Lazy Load Pages for Code Splitting and Performance Optimization
 const LandingPage = lazy(() => import("@/pages/landing/LandingPage.jsx").then(m => ({ default: m.LandingPage })));
@@ -38,6 +39,8 @@ const ExamDashboard = lazy(() => import("@/pages/exam/ExamDashboard.jsx").then(m
 const ExamInstructions = lazy(() => import("@/pages/exam/ExamInstructions.jsx").then(m => ({ default: m.ExamInstructions })));
 const ExamEngine = lazy(() => import("@/pages/exam/ExamEngine.jsx").then(m => ({ default: m.ExamEngine })));
 const SATExamOrchestrator = lazy(() => import("@/pages/exam/SATExamOrchestrator.jsx").then(m => ({ default: m.SATExamOrchestrator })));
+const ACTExamOrchestrator = lazy(() => import("@/pages/exam/ACTExamOrchestrator.jsx").then(m => ({ default: m.ACTExamOrchestrator })));
+const APExamOrchestrator = lazy(() => import("@/pages/exam/APExamOrchestrator.jsx").then(m => ({ default: m.APExamOrchestrator })));
 const ExamMathEngine = lazy(() => import("@/pages/exam/ExamMathEngine.jsx").then(m => ({ default: m.ExamMathEngine })));
 const ExamModuleProgress = lazy(() => import("@/pages/exam/ExamModuleProgress.jsx").then(m => ({ default: m.ExamModuleProgress })));
 const ExamBreak = lazy(() => import("@/pages/exam/ExamBreak.jsx").then(m => ({ default: m.ExamBreak })));
@@ -47,6 +50,8 @@ const ExamMCQ = lazy(() => import("@/pages/exam/ExamMCQ.jsx").then(m => ({ defau
 const ExamFRQ = lazy(() => import("@/pages/exam/ExamFRQ.jsx").then(m => ({ default: m.ExamFRQ })));
 const ReviewMistakesPage = lazy(() => import("@/pages/analytics/ReviewMistakesPage.jsx").then(m => ({ default: m.ReviewMistakesPage })));
 
+const AdminDashboardPage = lazy(() => import("@/pages/admin/AdminDashboardPage.jsx").then(m => ({ default: m.AdminDashboardPage })));
+const AdminUploadPage = lazy(() => import("@/pages/admin/AdminUploadPage.jsx").then(m => ({ default: m.AdminUploadPage })));
 
 // Wrap standard routes in page transitions seamlessly
 function AnimatedRoutes() {
@@ -67,11 +72,6 @@ function AnimatedRoutes() {
             </Route>
           </Route>
 
-          <Route element={<PublicLayout />}>
-              <Route path="/exam/instructions/:id" element={<ExamInstructions />} />
-              <Route path="/exam/break/:id" element={<ExamBreak />} />
-              <Route path="/exam/submit" element={<ExamSubmission />} />
-          </Route>
 
           <Route element={<ProtectedRoute requireAuth={true} />}>
             <Route element={<DashboardLayout />}>
@@ -98,11 +98,21 @@ function AnimatedRoutes() {
             </Route>
 
             <Route element={<ExamLayout />}>
+                <Route path="/exam/instructions/:id" element={<ExamInstructions />} />
+                <Route path="/exam/break/:id" element={<ExamBreak />} />
+                <Route path="/exam/submit" element={<ExamSubmission />} />
                 <Route path="/exam/engine/:id" element={<SATExamOrchestrator />} />
+                <Route path="/act/engine/:id" element={<ACTExamOrchestrator />} />
+                <Route path="/ap/engine/:id" element={<APExamOrchestrator />} />
                 <Route path="/exam/math/:id" element={<ExamMathEngine />} />
                 <Route path="/exam/review/:id" element={<ExamModuleProgress />} />
                 <Route path="/exam/mcq/:id" element={<ExamMCQ />} />
                 <Route path="/exam/frq/:id" element={<ExamFRQ />} />
+            </Route>
+
+            <Route element={<AdminLayout />}>
+                <Route path="/admin" element={<AdminDashboardPage />} />
+                <Route path="/admin/upload" element={<AdminUploadPage />} />
             </Route>
           </Route>
 

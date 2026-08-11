@@ -3,8 +3,25 @@ import { Link } from "react-router-dom";
 import { Filter, Shuffle, Target, RotateCcw, Bookmark } from "lucide-react";
 import { PracticeSharedSidebar } from "@/components/dashboard/PracticeSharedSidebar.jsx";
 import { PracticeSharedBanner } from "./PracticeSharedBanner.jsx";
+import { useQuery } from "@tanstack/react-query";
+import { practiceService } from "@/services/practice.service.js";
+import { Loader } from "@/ui/Loader.jsx";
 
 export function QuestionBank() {
+  const { data: banks, isLoading, error } = useQuery({
+    queryKey: ["questionBanks"],
+    queryFn: practiceService.getQuestionBanks
+  });
+
+  const getStyleForCategory = (category) => {
+    switch(category?.toUpperCase()) {
+      case "SAT": return { bg: "bg-[#8B5CF6]", hover: "hover:border-purple-300" };
+      case "AP": return { bg: "bg-[#64748B]", hover: "hover:border-slate-400" };
+      case "ACT": return { bg: "bg-[#0EA5E9]", hover: "hover:border-blue-400" };
+      default: return { bg: "bg-green-600", hover: "hover:border-green-400" };
+    }
+  };
+
   return (
     <div className="flex flex-col lg:flex-row w-full min-h-full p-8 gap-8 transition-colors duration-300 bg-[#FAFAFA] dark:bg-[#0B1120]">
       <div className="flex-1 flex flex-col max-w-[950px]">
@@ -98,41 +115,35 @@ export function QuestionBank() {
          <h3 className="font-bold text-xl text-[#1E293B] dark:text-white mb-4">Browse by Exam</h3>
          
          <div className="flex flex-col gap-4 pb-12">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center gap-4 hover:border-purple-300 cursor-pointer shadow-sm transition-colors">
-               <div className="w-12 h-12 rounded-xl bg-[#8B5CF6] text-white flex items-center justify-center font-extrabold text-sm shrink-0">
-                  SAT
-               </div>
-               <div className="flex-1">
-                  <h4 className="font-bold text-[#1E293B] dark:text-white text-base">SAT Question Bank</h4>
-                  <p className="text-sm font-medium text-slate-500">Reading, Writing & Math</p>
-               </div>
-               <div className="text-sm font-bold text-slate-400 mr-2">1,250 Questions</div>
-               <span className="text-slate-300">&gt;</span>
-            </div>
+            {isLoading && <Loader text="Loading Question Banks..." />}
+            
+            {error && (
+              <div className="text-red-500 font-bold p-4 bg-red-50 rounded-xl">
+                 Error loading question banks: {error.message}
+              </div>
+            )}
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center gap-4 hover:border-slate-400 cursor-pointer shadow-sm transition-colors">
-               <div className="w-12 h-12 rounded-xl bg-[#64748B] text-white flex items-center justify-center font-extrabold text-sm shrink-0">
-                  AP
-               </div>
-               <div className="flex-1">
-                  <h4 className="font-bold text-[#1E293B] dark:text-white text-base">AP Question Bank</h4>
-                  <p className="text-sm font-medium text-slate-500">All Units</p>
-               </div>
-               <div className="text-sm font-bold text-slate-400 mr-2">980 Questions</div>
-               <span className="text-slate-300">&gt;</span>
-            </div>
+            {!isLoading && !error && banks?.length === 0 && (
+              <div className="text-slate-500">No question banks found.</div>
+            )}
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center gap-4 hover:border-blue-400 cursor-pointer shadow-sm transition-colors">
-               <div className="w-12 h-12 rounded-xl bg-[#0EA5E9] text-white flex items-center justify-center font-extrabold text-sm shrink-0">
-                  ACT
-               </div>
-               <div className="flex-1">
-                  <h4 className="font-bold text-[#1E293B] dark:text-white text-base">ACT Question Bank</h4>
-                  <p className="text-sm font-medium text-slate-500">English, Math, Reading, Science</p>
-               </div>
-               <div className="text-sm font-bold text-slate-400 mr-2">860 Questions</div>
-               <span className="text-slate-300">&gt;</span>
-            </div>
+            {!isLoading && !error && banks?.map((bank, idx) => {
+              const style = getStyleForCategory(bank.category);
+              
+              return (
+                <div key={idx} className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center gap-4 cursor-pointer shadow-sm transition-colors ${style.hover}`}>
+                   <div className={`w-12 h-12 rounded-xl text-white flex items-center justify-center font-extrabold text-sm shrink-0 ${style.bg}`}>
+                      {bank.category || "Exam"}
+                   </div>
+                   <div className="flex-1">
+                      <h4 className="font-bold text-[#1E293B] dark:text-white text-base">{bank.title || `${bank.category} Question Bank`}</h4>
+                      <p className="text-sm font-medium text-slate-500">{bank.subjects?.join(", ") || "Mixed Subjects"}</p>
+                   </div>
+                   <div className="text-sm font-bold text-slate-400 mr-2">{bank.totalQuestions || 0} Questions</div>
+                   <span className="text-slate-300">&gt;</span>
+                </div>
+              );
+            })}
          </div>
       </div>
       

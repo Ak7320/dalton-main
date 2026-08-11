@@ -48,7 +48,8 @@ export function ExamMathEngine({ moduleConfig, onFinishModule, onToggleCalculato
   const mappedApiQuestions = realQuestionsArray?.questions?.map((q, idx) => ({
      _id: q._id,
      id: idx + 1,
-     text: q.text,
+     text: q.question || q.text,
+     passage: q.passage || "",
      options: q.options
   })) || [];
 

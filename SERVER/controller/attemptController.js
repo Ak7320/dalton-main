@@ -279,8 +279,11 @@ export const submitExam = async (req, res) => {
       }
     }
 
-    attempt.score = score;
-    attempt.markedForReview = markedCount;
+    attempt.sectionStats = Object.values(sectionStatsMap);
+    
+    // Explicitly calculate missing skipped questions and ensure score isn't NaN
+    attempt.score = score || 0;
+    attempt.markedForReview = markedCount || 0;
     attempt.status = "completed";
     attempt.submittedAt = new Date();
     attempt.submissionId = `DP-${Date.now()}`;
@@ -346,9 +349,9 @@ export const getResult = async (req, res) => {
         wrong++;
       }
     }
-    const skipped = attempt.answers.filter(
-      (answer) => answer.selectedAnswer === null,
-    ).length;
+    const totalExamQuestions = attempt.examId.totalQuestions || 98;
+    const answeredCount = correct + wrong;
+    const skipped = totalExamQuestions - answeredCount;
     
     const accuracy =
       attempt.answers.length > 0
@@ -371,6 +374,7 @@ export const getResult = async (req, res) => {
         title: attempt.examId.title,
         category: attempt.examId.category,
         type: attempt.examId.type,
+        totalQuestions: attempt.examId.totalQuestions,
       },
 
       result: {

@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { Coffee, ShieldCheck } from "lucide-react";
-import { motion } from "framer-motion";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { BatteryMedium } from "lucide-react";
 
-export function ExamBreak({ onFinishBreak }) {
+export function ExamBreak({ duration = 10, onFinishBreak }) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [timeLeft, setTimeLeft] = useState(600); // 10 minutes
+  const location = useLocation();
+  // If the user specifies duration, use it (duration is in minutes), otherwise default to 10.
+  const [timeLeft, setTimeLeft] = useState(duration * 60);
 
   useEffect(() => {
     let timer;
@@ -16,54 +17,71 @@ export function ExamBreak({ onFinishBreak }) {
        }, 1000);
     } else {
        if (onFinishBreak) onFinishBreak();
+       else if (location.state?.nextRoute) navigate(location.state.nextRoute);
        else navigate("/exam/submit");
     }
     return () => clearInterval(timer);
-  }, [timeLeft, navigate, onFinishBreak]);
+  }, [timeLeft, navigate, onFinishBreak, location.state]);
 
   const formatTime = (seconds) => {
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
-    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    return `${m}:${s.toString().padStart(2, '0')}`;
   };
 
   const handleContinue = () => {
     if (onFinishBreak) onFinishBreak();
+    else if (location.state?.nextRoute) navigate(location.state.nextRoute);
     else navigate("/exam/submit");
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-[#3155C6] p-6 text-white text-center">
+    <div className="flex flex-col min-h-screen bg-[#1c1c1c] text-white p-8 font-sans selection:bg-gray-700">
+      {/* Top spacing */}
+      <div className="flex justify-end w-full pb-10 pr-4 mt-2"></div>
       
-      <motion.div 
-         initial={{ scale: 0.9, opacity: 0 }}
-         animate={{ scale: 1, opacity: 1 }}
-         transition={{ type: "spring", stiffness: 200 }}
-         className="bg-white text-[#1E1E1E] p-12 max-w-2xl rounded shadow-2xl flex flex-col items-center relative overflow-hidden"
-      >
-         <div className="absolute top-0 w-full h-8 bg-[#EDF3FC]"></div>
-         <Coffee className="w-20 h-20 text-[#254CCA] mb-6 mt-4" />
-         
-         <h1 className="text-4xl font-extrabold mb-4 font-mono tracking-widest">{formatTime(timeLeft)}</h1>
-         <h2 className="text-2xl font-bold uppercase tracking-widest mb-2">Mandatory Break</h2>
-         
-         <p className="text-[#555] font-medium leading-relaxed mb-8 max-w-md">
-            Your testing environment is securely locked. Do not close your browser. You may resume parsing the final completion payload early if desired.
-         </p>
-
-         <div className="flex items-center gap-2 bg-[#EDF3FC] text-[#254CCA] px-6 py-2 rounded-full font-bold text-sm mb-10 w-fit">
-            <ShieldCheck className="w-5 h-5"/> State Saved Securely
+      <div className="flex-1 max-w-5xl mx-auto w-full flex items-center justify-center gap-20">
+         <div className="flex flex-col items-center border rounded-lg border-gray-600 px-10 py-6 mb-32 bg-[#2a2a2a]/20">
+            <span className="text-gray-300 font-bold mb-2 tracking-wide text-sm">Remaining Break Time:</span>
+            <span className="text-6xl font-bold tracking-wider">{formatTime(timeLeft)}</span>
          </div>
-
-         <button 
-           onClick={handleContinue}
-           className="bg-[#254CCA] text-white px-12 py-4 rounded font-bold uppercase tracking-wide hover:bg-[#1E1E1E] transition-colors w-full"
-         >
-            Finalize Submission Session
-         </button>
-
-      </motion.div>
-      
+         
+         <div className="flex flex-col flex-1 max-w-lg mb-32">
+            <h1 className="text-[34px] font-bold leading-tight mb-4">
+              Take a Break: Do Not<br/>Close Your Device
+            </h1>
+            <p className="text-base text-gray-100 mb-6">
+              After the break, a <span className="font-bold">Resume Testing Now</span> button will appear and you'll start the next section.
+            </p>
+            
+            <p className="font-bold mb-4">Follow these rules during the break:</p>
+            
+            <ol className="list-decimal pl-4 space-y-4 text-[15px] font-medium text-gray-100">
+              <li className="pl-2">Do not disturb students who are still testing.</li>
+              <li className="pl-2">Do not exit the app or close your laptop.</li>
+              <li className="pl-2">Do not access phones, smartwatches, textbooks, notes, or the internet.</li>
+              <li className="pl-2">Do not eat or drink in the test room.</li>
+              <li className="pl-2 leading-snug">Do not speak in the test room; outside the test room, do not discuss the exam with anyone.</li>
+            </ol>
+            
+            {timeLeft <= 0 ? (
+              <button 
+                onClick={handleContinue}
+                className="mt-10 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full transition-colors w-fit mx-auto md:mx-0"
+              >
+                Resume Testing Now
+              </button>
+            ) : (
+              <button 
+                onClick={handleContinue}
+                className="mt-10 ml-0 mr-auto text-gray-400 hover:text-white border-2 border-gray-600 hover:border-gray-400 font-bold py-2.5 px-6 rounded-full transition-colors w-fit flex items-center gap-2 text-sm"
+              >
+                Skip Timer
+              </button>
+            )}
+         </div>
+      </div>
     </div>
   );
 }
+

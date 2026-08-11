@@ -35,7 +35,11 @@ export function LoginPage() {
     try {
       const user = await authService.login(data);
       login(user);
-      navigate("/dashboard");
+      if (user?.isAdmin) {
+        navigate("/admin");
+      } else {
+        navigate("/dashboard");
+      }
     } catch (error) {
       setError("email", { message: error.message });
       setError("password", { message: error.message });

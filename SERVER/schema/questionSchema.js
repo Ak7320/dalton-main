@@ -13,6 +13,11 @@ const questionSchema = new mongoose.Schema(
       required: true,
     },
 
+    passage: {
+      type: String,
+      default: "",
+    },
+
     question: {
       type: String,
       required: true,

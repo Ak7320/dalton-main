@@ -37,14 +37,33 @@ export const bulkUploadService = async (file) => {
 
   const questionsToInsert = [];
   const failedRows = [];
+  
+  // Cache to prevent N+1 queries during bulk upload
+  const examCache = new Map();
+  // Store passage to apply to subsequent questions that leave the column blank
+  let currentPassage = "";
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
+    
+    // Robustly find passage column ignoring case and spaces
+    const passageKey = Object.keys(row).find(k => k.trim().toLowerCase() === 'passage');
+    if (passageKey && row[passageKey] && String(row[passageKey]).trim() !== "") {
+      currentPassage = String(row[passageKey]);
+    }
 
     try {
-      const exam = await Exam.findOne({
-        title: row.examTitle,
-      });
+      let exam = examCache.get(row.examTitle);
+      
+      if (!exam) {
+        exam = await Exam.findOne({
+          title: row.examTitle,
+        });
+        
+        if (exam) {
+          examCache.set(row.examTitle, exam);
+        }
+      }
 
       if (!exam) {
         throw new Error(`Exam '${row.examTitle}' not found`);
@@ -60,6 +79,7 @@ export const bulkUploadService = async (file) => {
         examId: exam._id,
         sectionId: section._id,
 
+        passage: currentPassage,
         question: row.question,
         category: row.category,
         options:

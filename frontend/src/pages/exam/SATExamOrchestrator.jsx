@@ -7,6 +7,7 @@ import { ExamMathEngine } from "./ExamMathEngine.jsx";
 import { ExamBreak } from "./ExamBreak.jsx";
 import { ExamSubmission } from "./ExamSubmission.jsx";
 import { DesmosCalculator } from "../../components/DesmosCalculator.jsx";
+import { AntiCheatGuard } from "../../components/AntiCheatGuard.jsx";
 
 const EXAM_FLOW = [
   "READING_MODULE_1",
@@ -79,6 +80,12 @@ export function SATExamOrchestrator() {
     }
   };
 
+  const handleCheatTerminate = () => {
+     // Jump straight to submit phase
+     const submitIndex = EXAM_FLOW.indexOf("SUBMIT");
+     setCurrentPhaseIndex(submitIndex);
+  };
+
   if (isTransitioning) {
      const nextPhaseName = EXAM_FLOW[currentPhaseIndex + 1];
      let phaseDisplay = "Module";
@@ -96,8 +103,11 @@ export function SATExamOrchestrator() {
      );
   }
 
+  // Ensure anti-cheat is only strictly active during active module taking (not during break or submission)
+  const isModulePhase = currentPhase.includes("MODULE");
+
   return (
-    <>
+    <AntiCheatGuard isActive={isModulePhase} maxViolations={3} onTerminate={handleCheatTerminate}>
       {currentPhase === "READING_MODULE_1" && (
          <ExamEngine key="rw1" onFinishModule={advancePhase} moduleConfig={{ title: "Reading and Writing: Module 1", time: 32, questions: 27 }} attemptId={id} examId={examId} sectionId={sectionId} />
       )}
@@ -119,6 +129,6 @@ export function SATExamOrchestrator() {
       
       {/* Persisted Calculator Instance for Math Modules Only */}
       {isMathPhase && <DesmosCalculator isOpen={isCalculatorOpen} onClose={() => setIsCalculatorOpen(false)} />}
-    </>
+    </AntiCheatGuard>
   );
 }

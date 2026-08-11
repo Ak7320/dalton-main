@@ -42,7 +42,7 @@ export function ExamResults() {
   const env = resultData?.environment || {};
 
   const totalAttempted = (res.correct || 0) + (res.wrong || 0);
-  const totalQuestions = totalAttempted + (res.skipped || 0);
+  const totalQuestions = exam.totalQuestions || 98;
 
   const formatTime = (seconds) => {
      if (!seconds) return "0 min";
