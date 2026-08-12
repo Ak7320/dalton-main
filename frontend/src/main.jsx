@@ -6,7 +6,8 @@ import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <GoogleOAuthProvider clientId="1060595517918-q3psjp39fv9jctfetia6fm3m1ga9mm8p.apps.googleusercontent.com">
+    <GoogleOAuthProvider clientId="17399766180-k9nac21e2fj9lesohjuglls9rnl9071v.apps.googleusercontent.com
+">
       <App />
     </GoogleOAuthProvider>
   </StrictMode>,
