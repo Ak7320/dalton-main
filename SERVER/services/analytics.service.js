@@ -429,7 +429,6 @@ export const performanceByExam = async (userId) => {
       examTitle: attempt.examId.title,
 
       category: attempt.examId.category,
-
       type: attempt.examId.type,
 
       math: {
@@ -444,9 +443,10 @@ export const performanceByExam = async (userId) => {
 
       overall: {
         score: attempt.score,
-        total: mathTotal + readingTotal,
+        total: mathTotal + readingTotal > 0 ? mathTotal + readingTotal : attempt.examId.totalQuestions || 100,
       },
-
+      
+      percentage: attempt.percentage || 0,
       submittedAt: attempt.submittedAt,
     });
   }

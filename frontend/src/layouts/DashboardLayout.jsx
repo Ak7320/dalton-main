@@ -63,6 +63,11 @@ export function DashboardLayout() {
           <Link to="/dashboard" className={getNavLinkClass("/dashboard")}>
              Dashboard
           </Link>
+          {(user?.role === 'admin' || user?.isAdmin) && (
+            <Link to="/admin" className={getNavLinkClass("/admin")}>
+               Admin Portal
+            </Link>
+          )}
           <Link to="/courses" className={getNavLinkClass("/courses")}>
              My Courses
           </Link>
@@ -125,7 +130,7 @@ export function DashboardLayout() {
 
       <div className="flex flex-1 flex-col overflow-hidden h-full">
         {/* Top Navbar */}
-        <header className="flex h-[88px] shrink-0 items-center justify-between bg-white dark:bg-[#0F172A] px-8 border-b border-[#E2E8F0] dark:border-gray-800 z-10 transition-colors duration-300">
+        <header className="flex h-[88px] shrink-0 items-center justify-between bg-white dark:bg-[#0F172A] px-8 border-b border-[#E2E8F0] dark:border-gray-800 relative z-50 transition-colors duration-300">
           <div className="flex items-center gap-8">
              <div className="flex flex-col">
                <span className="text-[13px] font-bold text-[#1E293B] dark:text-white">Wednesday</span>
@@ -173,6 +178,16 @@ export function DashboardLayout() {
                  
                  {showDropdown && (
                     <div className="absolute top-12 right-0 w-48 bg-white dark:bg-[#1E293B] rounded-xl shadow-lg border border-[#E2E8F0] dark:border-gray-700 py-1 z-50">
+                        {(user?.role === 'admin' || user?.isAdmin) && (
+                           <Link 
+                              to="/admin"
+                              className="w-full text-left px-4 py-2 text-sm font-semibold text-[#1E293B] dark:text-gray-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+                              onClick={() => setShowDropdown(false)}
+                           >
+                              <Settings className="w-4 h-4" />
+                              Admin Panel
+                           </Link>
+                        )}
                         <button 
                             onClick={handleLogout}
                             className="w-full text-left px-4 py-2 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"

@@ -4,13 +4,17 @@ import { useQuery } from "@tanstack/react-query";
 import { attemptService } from "../../services/attempt.service.js";
 import { ACTExamEngine } from "./ACTExamEngine.jsx";
 import { ExamSubmission } from "./ExamSubmission.jsx";
+import { ExamBreak } from "./ExamBreak.jsx";
 import { DesmosCalculator } from "../../components/DesmosCalculator.jsx";
 import { AntiCheatGuard } from "../../components/AntiCheatGuard.jsx";
 
 const EXAM_FLOW = [
   "ENGLISH",
   "MATH",
+  "BREAK",
   "READING",
+  "SCIENCE",
+  "WRITING",
   "SUBMIT"
 ];
 
@@ -53,7 +57,7 @@ export function ACTExamOrchestrator() {
        } catch (error) {}
 
        const nextPhase = EXAM_FLOW[currentPhaseIndex + 1];
-       if (nextPhase !== "SUBMIT") {
+       if (nextPhase !== "SUBMIT" && nextPhase !== "BREAK") {
            setIsTransitioning(true);
            setTimeout(() => {
                setIsTransitioning(false);
@@ -71,10 +75,11 @@ export function ACTExamOrchestrator() {
 
   if (isTransitioning) {
      const nextPhaseName = EXAM_FLOW[currentPhaseIndex + 1];
-     let phaseDisplay = "Section";
      if (nextPhaseName === "ENGLISH") phaseDisplay = "English Section";
      if (nextPhaseName === "MATH") phaseDisplay = "Math Section";
      if (nextPhaseName === "READING") phaseDisplay = "Reading Section";
+     if (nextPhaseName === "SCIENCE") phaseDisplay = "Science Section";
+     if (nextPhaseName === "WRITING") phaseDisplay = "Writing Section";
 
      return (
         <div className="min-h-screen flex items-center justify-center bg-[#f4f4f4]">
@@ -86,7 +91,7 @@ export function ACTExamOrchestrator() {
      );
   }
 
-  const isModulePhase = currentPhase !== "SUBMIT";
+  const isModulePhase = currentPhase !== "SUBMIT" && currentPhase !== "BREAK";
 
   return (
     <AntiCheatGuard isActive={isModulePhase} maxViolations={3} onTerminate={handleCheatTerminate}>
@@ -96,8 +101,17 @@ export function ACTExamOrchestrator() {
       {currentPhase === "MATH" && (
          <ACTExamEngine key="math" sectionName="Math" onFinishModule={advancePhase} moduleConfig={{ time: 50, questions: 45, hasPassage: false }} onToggleCalculator={() => setIsCalculatorOpen(!isCalculatorOpen)} attemptId={id} examId={examId} sectionId={sectionId} />
       )}
+      {currentPhase === "BREAK" && (
+         <ExamBreak onFinishBreak={advancePhase} />
+      )}
       {currentPhase === "READING" && (
          <ACTExamEngine key="read" sectionName="Reading" onFinishModule={advancePhase} moduleConfig={{ time: 40, questions: 36, hasPassage: true }} attemptId={id} examId={examId} sectionId={sectionId} />
+      )}
+      {currentPhase === "SCIENCE" && (
+         <ACTExamEngine key="sci" sectionName="Science (Optional)" onFinishModule={advancePhase} moduleConfig={{ time: 40, questions: 40, hasPassage: true }} attemptId={id} examId={examId} sectionId={sectionId} />
+      )}
+      {currentPhase === "WRITING" && (
+         <ACTExamEngine key="write" sectionName="Writing (Optional)" onFinishModule={advancePhase} moduleConfig={{ time: 40, questions: 1, hasPassage: true }} attemptId={id} examId={examId} sectionId={sectionId} />
       )}
       {currentPhase === "SUBMIT" && (
          <ExamSubmission attemptId={id} />

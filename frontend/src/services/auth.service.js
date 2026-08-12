@@ -25,6 +25,18 @@ export const authService = {
     }
   },
 
+  googleLogin: async (googleTokenData) => {
+    try {
+      const response = await api.post("/user/auth/google", googleTokenData);
+      if (response.data.newUser || response.data.user) {
+        return response.data.newUser || response.data.user;
+      }
+      throw new Error(response.data.message || "Google Login failed");
+    } catch (error) {
+      throw error;
+    }
+  },
+
   getProfile: async () => {
     try {
       const response = await api.get("/user/me");

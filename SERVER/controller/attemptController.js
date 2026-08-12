@@ -91,6 +91,31 @@ export const saveAnswer = async (req, res) => {
       });
     }
 
+    if (questionId.startsWith("mock-")) {
+      // Mock question fallback
+      attempt.answers.push({
+        questionId: null,
+        selectedAnswer: selectedAnswer,
+        answer: answer,
+        answerImage: answerImage,
+        markedForReview,
+        timeTaken,
+      });
+
+      attempt.lastAutoSave = new Date();
+      attempt.markedForReview = attempt.answers.filter(
+        (answerItem) => answerItem.markedForReview
+      ).length;
+
+      await attempt.save();
+
+      return res.status(200).json({
+        success: true,
+        message: "Mock answer saved successfully",
+        attempt,
+      });
+    }
+
     const question = await Question.findById(questionId);
 
     if (!question) {
@@ -284,6 +309,10 @@ export const submitExam = async (req, res) => {
     );
 
     for (const answer of attempt.answers) {
+      if (!answer.questionId) {
+         if (answer.markedForReview) markedCount++;
+         continue; // Mock answer logic fallback
+      }
       const question = questionMap.get(
         answer.questionId.toString()
       );

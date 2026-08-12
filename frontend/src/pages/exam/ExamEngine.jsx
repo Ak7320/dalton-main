@@ -109,7 +109,7 @@ export function ExamEngine({ moduleConfig, onFinishModule, attemptId, examId, se
         [currentQ.id]: newMarkedState
      });
 
-     if (!useMock && currentQ._id && attemptId) {
+     if (currentQ._id && attemptId) {
         try {
            const optionIndex = currentQ.options.findIndex(opt => opt === answers[currentQ.id]) || 0;
            await attemptService.saveAnswer(attemptId, {
@@ -129,7 +129,7 @@ export function ExamEngine({ moduleConfig, onFinishModule, attemptId, examId, se
         [currentQ.id]: optStr
      });
 
-     if (!useMock && currentQ._id && attemptId) {
+     if (currentQ._id && attemptId) {
         try {
            const optionIndex = currentQ.options.findIndex(opt => opt === optStr);
            await attemptService.saveAnswer(attemptId, {

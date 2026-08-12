@@ -1,12 +1,19 @@
-import React from "react";
-import { useQuery } from "@tanstack/react-query";
+import React, { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "@/services/admin.service.js";
 import { Loader } from "@/ui/Loader.jsx";
 import { Users, Database, FileText, Activity } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { CreateExamModal } from "./CreateExamModal.jsx";
+import { ManageExamsModal } from "./ManageExamsModal.jsx";
 
 export function AdminDashboardPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isManageModalOpen, setIsManageModalOpen] = useState(false);
+
+
   const { data, isLoading, error } = useQuery({
     queryKey: ["adminDashboardStats"],
     queryFn: adminService.getDashboardStats,
@@ -49,12 +56,26 @@ export function AdminDashboardPage() {
           <h1 className="text-2xl font-bold text-[#1E293B] dark:text-white">Admin Overview</h1>
           <p className="text-[#64748B] dark:text-gray-400 mt-1">Platform statistics and quick actions.</p>
         </div>
-        <button 
-          onClick={() => navigate("/admin/upload")}
-          className="bg-[#3155C6] hover:bg-blue-700 text-white px-6 py-2 rounded-xl font-semibold shadow-md shadow-blue-500/20 transition-colors"
-        >
-          Bulk Upload Questions
-        </button>
+        <div className="flex gap-4">
+          <button 
+            onClick={() => setIsManageModalOpen(true)}
+            className="bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-600 dark:text-red-400 px-6 py-2 rounded-xl font-semibold shadow-sm transition-colors border border-red-200 dark:border-red-800"
+          >
+            Manage Tests
+          </button>
+          <button 
+            onClick={() => setIsCreateModalOpen(true)}
+            className="bg-[#1E293B] dark:bg-slate-800 hover:bg-slate-700 text-white px-6 py-2 rounded-xl font-semibold shadow-md transition-colors border border-slate-700"
+          >
+            Create New Exam
+          </button>
+          <button 
+            onClick={() => navigate("/admin/upload")}
+            className="bg-[#3155C6] hover:bg-blue-700 text-white px-6 py-2 rounded-xl font-semibold shadow-md shadow-blue-500/20 transition-colors"
+          >
+            Bulk Upload Questions
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
@@ -75,6 +96,21 @@ export function AdminDashboardPage() {
       </div>
       
       {/* Additional admin widgets could go here... */}
+      
+      {isCreateModalOpen && (
+        <CreateExamModal 
+          onClose={() => setIsCreateModalOpen(false)}
+          onSuccess={() => {
+            queryClient.invalidateQueries(["adminDashboardStats"]);
+          }}
+        />
+      )}
+      
+      {isManageModalOpen && (
+        <ManageExamsModal 
+          onClose={() => setIsManageModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

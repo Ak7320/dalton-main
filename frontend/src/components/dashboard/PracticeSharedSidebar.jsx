@@ -124,22 +124,35 @@ export function PracticeSharedSidebar() {
                    </div>
 
                    <div className="flex flex-col gap-4">
-                      <div className="flex items-center gap-2">
-                         <div className="w-1.5 h-1.5 bg-red-500 rounded-full mt-1"></div>
-                         <div>
-                            <p className="text-[10px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">Math</p>
-                            <p className="font-extrabold text-[#1E293B] dark:text-white text-sm leading-tight">{currentPerformance?.math?.score || 0}</p>
-                            <p className="text-[8px] text-slate-400 font-medium leading-none">(200-{currentPerformance?.math?.total || 800})</p>
+                      {performanceTab !== 'AP' ? (
+                       <>
+                         <div className="flex items-center gap-2">
+                            <div className="w-1.5 h-1.5 bg-red-500 rounded-full mt-1"></div>
+                            <div>
+                               <p className="text-[10px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">Math</p>
+                               <p className="font-extrabold text-[#1E293B] dark:text-white text-sm leading-tight">{currentPerformance?.math?.score || 0}</p>
+                               <p className="text-[8px] text-slate-400 font-medium leading-none">(200-{currentPerformance?.math?.total || 800})</p>
+                            </div>
                          </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                         <div className="w-1.5 h-1.5 bg-blue-600 rounded-full mt-1"></div>
-                         <div>
-                            <p className="text-[10px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">Reading & Writing</p>
-                            <p className="font-extrabold text-[#1E293B] dark:text-white text-sm leading-tight">{currentPerformance?.readingWriting?.score || 0}</p>
-                            <p className="text-[8px] text-slate-400 font-medium leading-none">(200-{currentPerformance?.readingWriting?.total || 800})</p>
+                         <div className="flex items-center gap-2">
+                            <div className="w-1.5 h-1.5 bg-blue-600 rounded-full mt-1"></div>
+                            <div>
+                               <p className="text-[10px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">Reading & Writing</p>
+                               <p className="font-extrabold text-[#1E293B] dark:text-white text-sm leading-tight">{currentPerformance?.readingWriting?.score || 0}</p>
+                               <p className="text-[8px] text-slate-400 font-medium leading-none">(200-{currentPerformance?.readingWriting?.total || 800})</p>
+                            </div>
                          </div>
-                      </div>
+                       </>
+                      ) : (
+                         <div className="flex items-center gap-2">
+                            <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full mt-1"></div>
+                            <div>
+                               <p className="text-[10px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">Composite</p>
+                               <p className="font-extrabold text-[#1E293B] dark:text-white text-sm leading-tight">{currentPerformance?.percentage || 0}%</p>
+                               <p className="text-[8px] text-slate-400 font-medium leading-none">Accuracy</p>
+                            </div>
+                         </div>
+                      )}
                    </div>
                </div>
              ) : (

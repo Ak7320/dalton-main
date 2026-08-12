@@ -8,10 +8,6 @@ export function AntiCheatGuard({ children, isActive = true, maxViolations = 3, o
 
   useEffect(() => {
     if (!isActive) {
-      // Automatically beautifully exit fullscreen when the exam finishes
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(err => console.warn("Could not exit fullscreen:", err));
-      }
       return;
     }
 

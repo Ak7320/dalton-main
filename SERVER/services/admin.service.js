@@ -117,9 +117,9 @@ export const bulkUploadService = async (file) => {
         options:
           typeof row.options === "string"
             ? JSON.parse(row.options)
-            : row.options,
+            : row.options || [],
 
-        correctAnswer: Number(row.correctAnswer),
+        correctAnswer: row.correctAnswer !== undefined ? Number(row.correctAnswer) : 0,
         marks: Number(row.marks || 1),
 
         subject: row.subject,

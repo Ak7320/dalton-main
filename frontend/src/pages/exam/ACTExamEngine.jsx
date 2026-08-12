@@ -70,7 +70,7 @@ export function ACTExamEngine({ sectionName, onFinishModule, moduleConfig, onTog
   const toggleReview = async () => {
     const newState = !isMarked;
     setReviewMarks({...reviewMarks, [currentQ.id]: newState});
-    if (!useMock && currentQ._id && attemptId) {
+    if (currentQ._id && attemptId) {
        const optionIndex = currentQ.options.indexOf(currentAnswer) !== -1 ? currentQ.options.indexOf(currentAnswer) : 0;
        try {
            await attemptService.saveAnswer(attemptId, { questionId: currentQ._id, selectedAnswer: optionIndex, markedForReview: newState });
@@ -80,7 +80,7 @@ export function ACTExamEngine({ sectionName, onFinishModule, moduleConfig, onTog
 
   const selectOption = async (optStr) => {
     setAnswers({...answers, [currentQ.id]: optStr});
-    if (!useMock && currentQ._id && attemptId) {
+    if (currentQ._id && attemptId) {
        const optionIndex = currentQ.options.indexOf(optStr);
        try {
            await attemptService.saveAnswer(attemptId, { questionId: currentQ._id, selectedAnswer: optionIndex, markedForReview: isMarked });

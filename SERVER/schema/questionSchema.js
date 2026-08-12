@@ -58,7 +58,6 @@ const questionSchema = new mongoose.Schema(
 
     subject: {
       type: String,
-      enum: ["Math", "Reading & Writing"],
       required: true,
     },
 

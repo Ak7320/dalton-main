@@ -92,7 +92,7 @@ export function ExamMathEngine({ moduleConfig, onFinishModule, onToggleCalculato
      const newMarkedState = !isMarked;
      setReviewMarks({ ...reviewMarks, [currentQ.id]: newMarkedState });
 
-     if (!useMock && currentQ._id && attemptId) {
+     if (currentQ._id && attemptId) {
         try {
            const optionIndex = currentQ.options.findIndex(opt => opt === answers[currentQ.id]) || 0;
            await attemptService.saveAnswer(attemptId, {
@@ -109,7 +109,7 @@ export function ExamMathEngine({ moduleConfig, onFinishModule, onToggleCalculato
   const selectOption = async (optStr) => {
      setAnswers({ ...answers, [currentQ.id]: optStr });
 
-     if (!useMock && currentQ._id && attemptId) {
+     if (currentQ._id && attemptId) {
         try {
            const optionIndex = currentQ.options.findIndex(opt => opt === optStr);
            await attemptService.saveAnswer(attemptId, {

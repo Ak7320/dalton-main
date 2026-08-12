@@ -8,12 +8,27 @@ import { motion } from "framer-motion";
 import { Sparkles, ArrowRight, Sun, Moon } from "lucide-react";
 import { authService } from "@/services/auth.service.js";
 import { useAuth } from "@/context/AuthContext.jsx";
+import { useGoogleLogin } from '@react-oauth/google';
 
 export function LoginPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
   const { register, handleSubmit, formState: { errors, isSubmitting }, setError } = useForm({
     resolver: zodResolver(loginSchema),
+  });
+
+  const googleLoginFlow = useGoogleLogin({
+    flow: 'auth-code',
+    onSuccess: async (codeResponse) => {
+      try {
+        const user = await authService.googleLogin({ code: codeResponse.code });
+        login(user);
+        navigate(user?.isAdmin ? "/admin" : "/dashboard");
+      } catch (error) {
+        setError("email", { message: "Google SSO failed." });
+      }
+    },
+    onError: errorResponse => console.log(errorResponse),
   });
 
   const [isDarkMode, setIsDarkMode] = useState(() => {
@@ -123,6 +138,7 @@ export function LoginPage() {
 
                <button 
                   type="button"
+                  onClick={() => googleLoginFlow()}
                   className="w-full h-12 bg-white dark:bg-[#1E293B] border border-gray-300 dark:border-gray-700 text-[#1E1E1E] dark:text-white rounded-xl font-bold hover:bg-gray-50 dark:hover:bg-gray-800 transition-all flex items-center justify-center gap-3 shadow-sm"
                >
                   <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg">

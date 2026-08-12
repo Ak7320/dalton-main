@@ -79,7 +79,7 @@ export function ExamDashboard() {
                       <div className="w-full bg-[#F1F5F9] h-2 rounded-full overflow-hidden">
                          <div className="bg-[#3155C6] h-full rounded-full" style={{ width: `${test.progress}%` }}></div>
                       </div>
-                      <Link to={subject === 'ap' ? `/exam/mcq/${test.id}` : `/exam/engine/${test.id}`} className="w-full bg-[#1E293B] text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 hover:bg-black transition-colors">
+                      <Link to={subject === 'ap' ? `/exam/mcq/${test.id}` : subject === 'act' ? `/act/engine/${test.id}` : `/exam/engine/${test.id}`} className="w-full bg-[#1E293B] text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 hover:bg-black transition-colors">
                          Resume Exam <PlayCircle className="w-5 h-5" />
                       </Link>
                    </div>

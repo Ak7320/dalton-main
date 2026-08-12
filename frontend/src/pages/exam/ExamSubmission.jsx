@@ -1,13 +1,20 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { attemptService } from "../../services/attempt.service.js";
 
-export function ExamSubmission({ attemptId }) {
+export function ExamSubmission({ attemptId: propAttemptId }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const attemptId = propAttemptId || location.state?.attemptId;
   const [isSubmitting, setIsSubmitting] = useState(true);
 
   useEffect(() => {
+     // Explicitly exit fullscreen mode only when the exam is completely finished and being submitted
+     if (document.fullscreenElement) {
+        document.exitFullscreen().catch(err => console.warn(err));
+     }
+
      if (attemptId) {
         attemptService.submitExam(attemptId)
           .then(() => setIsSubmitting(false))

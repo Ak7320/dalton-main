@@ -11,5 +11,17 @@ export const questionService = {
   createQuestion: async (questionData) => {
     const response = await api.post("/questions/", questionData);
     return response.data;
+  },
+
+  // Update a question (Admin boundary)
+  updateQuestion: async (id, questionData) => {
+    const response = await api.put(`/questions/${id}`, questionData);
+    return response.data;
+  },
+
+  // Delete a question (Admin boundary)
+  deleteQuestion: async (id) => {
+    const response = await api.delete(`/questions/${id}`);
+    return response.data;
   }
 };
