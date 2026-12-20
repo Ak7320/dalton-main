@@ -40,8 +40,13 @@ export function LandingPage() {
         transition={{ type: "spring", stiffness: 100 }}
         className="fixed top-0 left-0 w-full h-[76px] flex items-center justify-between px-6 md:px-12 z-50 bg-[#FFFFFF]/90 dark:bg-[#0B1120]/90 backdrop-blur-md shadow-sm border-b border-gray-100 dark:border-gray-800 transition-colors duration-300"
       >
-         <div className="font-extrabold text-[#1E293B] dark:text-white uppercase tracking-widest text-xl">
-            DALTON PREP<span className="text-[#3155C6] dark:text-[#60A5FA]">.</span>
+         <div className="flex items-center gap-3">
+            <div className="flex h-14 w-[4.25rem] items-center justify-center overflow-hidden rounded-md bg-[#E8E5E2]">
+               <img src="/dalton-prep-logo.jpeg" alt="Dalton Prep logo" className="h-[5.5rem] w-auto max-w-none" />
+            </div>
+            <span className="font-extrabold text-[#1E293B] dark:text-white uppercase tracking-widest text-xl">
+               DALTON PREP<span className="text-[#3155C6] dark:text-[#60A5FA]">.</span>
+            </span>
          </div>
          <div className="flex items-center gap-6 md:gap-8">
             <button 
