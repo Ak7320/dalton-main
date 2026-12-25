@@ -1,0 +1,24 @@
+
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Production builds
+dist/
+dist-ssr/
+build/
+
+# Logs
+logs/
+*.log
+
+# Local uploaded files
+/SERVER/uploads/
+
+# Operating system files
+.DS_Store
+Thumbs.db

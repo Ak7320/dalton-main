@@ -1,3 +1,4 @@
+
 export const isAdmin = (req, res, next) => {
   try {
     if (!req.user) {
@@ -7,7 +8,7 @@ export const isAdmin = (req, res, next) => {
       });
     }
 
-    if (!req.user.isAdmin) {
+    if (req.user.isAdmin !== true) {
       return res.status(403).json({
         success: false,
         message: "Access denied. Admin only.",
@@ -15,10 +16,13 @@ export const isAdmin = (req, res, next) => {
     }
 
     next();
+
   } catch (error) {
+    console.error("Admin authorization error:", error.name);
+
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Internal server error",
     });
   }
 };

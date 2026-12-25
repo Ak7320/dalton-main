@@ -1,5 +1,7 @@
-import fs from "fs";
-import path from "path";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+import { fileTypeFromBuffer } from "file-type";
 
 export const uploadFRQImage = async (req, res) => {
   try {
@@ -10,24 +12,53 @@ export const uploadFRQImage = async (req, res) => {
       });
     }
 
-    const uploadDir = path.join(process.cwd(), "uploads", "frq");
+    // Detect actual file type
+    const fileType = await fileTypeFromBuffer(
+      req.file.buffer
+    );
 
-    // Create directory if it doesn't exist
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, {
-        recursive: true,
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (
+      !fileType ||
+      !allowedTypes.includes(fileType.mime) ||
+      fileType.mime !== req.file.mimetype
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid image format",
       });
     }
 
-    const extension = path.extname(req.file.originalname);
+    // Create upload directory
+    const uploadDir = path.join(
+      process.cwd(),
+      "uploads",
+      "frq"
+    );
 
-    const fileName = `${Date.now()}-${Math.round(
-      Math.random() * 1e9
-    )}${extension}`;
+    await fs.mkdir(uploadDir, {
+      recursive: true,
+    });
 
-    const filePath = path.join(uploadDir, fileName);
+    // Generate safe unique filename
+    const fileName = `${randomUUID()}.${fileType.ext}`;
 
-    fs.writeFileSync(filePath, req.file.buffer);
+    const filePath = path.join(
+      uploadDir,
+      fileName
+    );
+
+    // Save image asynchronously
+    await fs.writeFile(
+      filePath,
+      req.file.buffer,
+      { flag: "wx" }
+    );
 
     const imageUrl = `/uploads/frq/${fileName}`;
 
@@ -36,10 +67,13 @@ export const uploadFRQImage = async (req, res) => {
       message: "FRQ image uploaded successfully",
       imageUrl,
     });
+
   } catch (error) {
+    console.error("FRQ upload error:", error.name);
+
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Image upload failed",
     });
   }
 };

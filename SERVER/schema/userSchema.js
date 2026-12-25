@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema({
@@ -12,6 +13,7 @@ const userSchema = new mongoose.Schema({
   },
   password: {
     type: String,
+    select: false,
   },
   profilePicture: {
     type: String,
@@ -33,4 +35,13 @@ const userSchema = new mongoose.Schema({
     },
   ],
 });
+
+// Remove password from JSON responses
+userSchema.set("toJSON", {
+  transform: function (doc, ret) {
+    delete ret.password;
+    return ret;
+  },
+});
+
 export default mongoose.model("User", userSchema);

@@ -25,6 +25,9 @@ const imageUpload = multer({
   fileFilter,
   limits: {
     fileSize: 5 * 1024 * 1024, // 5 MB
+    files:1,
+    fields:5,
+    parts:6,
   },
 });
 

@@ -1,10 +1,16 @@
+
 import mongoose from "mongoose";
-import dotenv from 'dotenv'
+import dotenv from "dotenv";
+
 dotenv.config();
-// console.log(process.env.DB_URI)
- const connection=mongoose.connect("mongodb://localhost:27017/dalton")
-//  
-    .then(()=>console.log("MongoDB is connected"))
-    .catch((error)=>console.log(error.message));
- 
+
+const connection = mongoose.connect(process.env.DB_URI)
+    .then(() => {
+        console.log("MongoDB is connected");
+    })
+    .catch((error) => {
+        console.error("MongoDB connection failed:", error.message);
+        process.exit(1);
+    });
+
 export default connection;

@@ -1,35 +1,29 @@
+
 import axios from "axios";
 
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV
+    ? "http://localhost:3000/api"
+    : null);
+
+if (!API_URL) {
+  throw new Error("VITE_API_URL is not configured");
+}
+
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:3000/api",
-  headers: {
-    "Content-Type": "application/json",
-  },
-  withCredentials: true, // If using HTTP-only cookies
+  baseURL: API_URL,
+  withCredentials: true,
 });
 
-// Request Interceptor: Attach Token
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem("dalton_token");
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-// Response Interceptor: Handle Global Errors (Like 401)
+// Response Interceptor
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // Handle unauthorized (e.g., specific event trigger to logout)
-      console.warn("Unauthorized API call. Token might be expired.");
-      localStorage.removeItem("dalton_token");
-      // window.location.href = "/login"; // Hard redirect if absolutely necessary
+      console.warn("Unauthorized request or session expired.");
     }
+
     return Promise.reject(error);
   }
 );
